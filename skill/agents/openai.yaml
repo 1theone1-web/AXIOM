@@ -1,0 +1,4 @@
+interface:
+  display_name: "AXIOM"
+  short_description: "Verify identities and run local science experiments"
+  default_prompt: "Use $axiom to test this claim and report the evidence and limitations."

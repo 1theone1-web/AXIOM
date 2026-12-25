@@ -1,0 +1,34 @@
+{
+  "coefficients": [
+    [
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "domain": "Int",
+  "formal": "((x + 1) ^ 2) = (((x ^ 2) + (2 * x)) + 1)",
+  "ginac_identity": true,
+  "input": "أثبت أن (س+١)² يساوي س²+٢س+١",
+  "lean_source": "theorem axiom_identity (x : Int) : ((x + 1) ^ 2) = (((x ^ 2) + (2 * x)) + 1) := by grind\n",
+  "schema": "axiom.identity.v1",
+  "status": "PROVED",
+  "z3_real_negation": "unsat"
+}

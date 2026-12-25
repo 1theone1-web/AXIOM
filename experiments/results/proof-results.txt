@@ -1,0 +1,53 @@
+[
+  'create_world',
+  'equilibrium',
+  'observe_state',
+  'prove_identity',
+  'replay_certificate',
+  'run_experiment',
+  'save_discovery',
+  'scientific_engine',
+  'test_hypothesis',
+  'verify_equation'
+]
+{
+  coefficients: [
+    [
+      1, 2, 1, 0, 0,
+      0, 0, 0, 0
+    ],
+    [
+      1, 2, 1, 0, 0,
+      0, 0, 0, 0
+    ]
+  ],
+  domain: 'Int',
+  formal: '((x + 1) ^ 2) = (((x ^ 2) + (2 * x)) + 1)',
+  ginac_identity: true,
+  input: 'أثبت أن (س+١)² يساوي س²+٢س+١',
+  lean_source: 'theorem axiom_identity (x : Int) : ((x + 1) ^ 2) = (((x ^ 2) + (2 * x)) + 1) := by grind\n',
+  schema: 'axiom.identity.v1',
+  status: 'PROVED',
+  z3_real_negation: 'unsat'
+}
+{
+  coefficients: [
+    [
+      1, 2, 1, 0, 0,
+      0, 0, 0, 0
+    ],
+    [
+      1, 0, 1, 0, 0,
+      0, 0, 0, 0
+    ]
+  ],
+  counterexample: { left: 4, right: 2, x: 1 },
+  domain: 'Int',
+  formal: '((x + 1) ^ 2) = ((x ^ 2) + 1)',
+  ginac_identity: false,
+  input: 'Prove (x+1)^2=x^2+1',
+  schema: 'axiom.identity.v1',
+  status: 'REFUTED',
+  z3_real_negation: 'sat'
+}
+Proof tests passed

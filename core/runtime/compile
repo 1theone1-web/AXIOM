@@ -1,0 +1,5 @@
+set -e
+l=$PWD/usr/lib/aarch64-linux-gnu
+s=$PWD/science/lib
+gcc -O2 -Iscience/include -fPIE -nostdlib -pie "$l/Scrt1.o" worker.c -Wl,--allow-shlib-undefined -L"$s" -lsymengine -lmujoco -lcantera "$l/libc.so.6" -o worker
+g++ -std=c++20 -Iinclude/rdkit -O2 -fPIE -nostdlib -pie "$l/Scrt1.o" atom.cpp -Wl,--allow-shlib-undefined -L"$s" -lRDKitGraphMol -lRDKitRDGeneral -lstdc++ -lgcc_s "$l/libc.so.6" -o atom

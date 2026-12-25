@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+l=$PWD/usr/lib/aarch64-linux-gnu
+for name in symengine mujoco RDKitGraphMol cantera; do
+ file="science/lib/lib$name.so"
+ test -f "$file"
+ "$l/ld-linux-aarch64.so.1" --library-path "$l:$PWD/science/lib" --list "$file" > "$name.deps"
+ echo "$name linked"
+done
+./lean --version
+./lean Check.lean

@@ -1,0 +1,33 @@
+[
+  'create_world',
+  'equilibrium',
+  'observe_state',
+  'prove_identity',
+  'replay_certificate',
+  'run_experiment',
+  'save_discovery',
+  'scientific_engine',
+  'test_hypothesis',
+  'verify_equation'
+]
+{
+  analytic_error: 8.526512829121202e-14,
+  assumptions: [ 'vacuum', 'rest', 'constant gravity' ],
+  engine: 'Bullet',
+  gravity_m_s2: 9.81,
+  run_id: 0,
+  source_type: 'numerical_simulation',
+  step_delta: 2.1316282072803006e-14,
+  time_s: 2,
+  uncertainty: { status: 'unknown' },
+  unit: 'm/s',
+  validation: 'not_empirically_tested',
+  value: -19.619999999999916,
+  world_id: 0
+}
+symengine 1 + 4*x + 6*x**2 + 4*x**3 + x**4 121
+lean true 1984
+mujoco -0.9809999999999992 105
+cantera 1.176818989917271 128
+rdkit 12.011 46
+MCP smoke passed

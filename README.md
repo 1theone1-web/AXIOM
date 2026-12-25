@@ -1,0 +1,197 @@
+# AXIOM — Autonomous Scientific Discovery Engine
+
+> **Mission:** Enhance the logical reasoning, scientific verification, and epistemic honesty of AI models and agents.
+>
+> **الهدف:** تعزيز قدرة نماذج الذكاء الاصطناعي والوكلاء (AI Agents) على التفكير المنطقي، والتحقق العلمي بالبرهان والتجربة بدل التخمين، والاعتراف بحدود الأدلة عند تعذّر الحسم.
+
+Created by **THE ONE**.
+
+> **Note:** The optional Android monitoring app is intentionally **not** included in this repository. It is a secondary viewer only. AXIOM's core value lives here: the Rust orchestrator, isolated scientific engines, MCP server, proof certificates, and agent skill.
+
+---
+
+## Why AXIOM?
+
+Language models are strong at proposing ideas, yet unreliable when forced to do symbolic algebra, formal proofs, physics simulation, or uncertainty tracking purely in token space. AXIOM gives any MCP-compatible model or agent a **local, isolated scientific sandbox** with structured evidence tracking so it can:
+
+- Verify mathematical identities formally or return an explicit counterexample.
+- Replay proof certificates independently to detect tampering.
+- Run isolated physics, chemistry, and symbolic algebra workers under timeout and address-space guards.
+- Compare competing hypotheses against simulation outputs with Gaussian Bayesian updating and duplicate-evidence protection.
+- Separate `PROVED`, `REFUTED`, `INCONCLUSIVE`, `MODEL_MISMATCH`, `UNSUPPORTED`, and `INVALID_RUN` instead of hallucinating certainty.
+
+---
+
+## Architecture
+
+- **Orchestrator (`core/src/`):** Rust library (`axiom-core`) implementing the state machine, append-only local evidence ledger, resource guard, Bayesian hypothesis update, and `rmcp` MCP server (`stdio` and local HTTP wrapper `core/mcp-http.mjs`).
+- **Isolated Engine Workers (`core/src/isolation.rs`, `core/engines.cpp`, `core/runtime/`):** Every engine executes in a separate subprocess communicating via compact JSON with strict timeouts (12s default; Z3 5s external / 3s internal) and `RLIMIT_AS` limits (4096 MiB for Lean 4, 1024 MiB for others). A crash (`SIGSEGV`) or timeout (`SIGKILL`) logs `INVALID_RUN` without crashing the MCP server or corrupting the ledger.
+- **Portable Agent Skill (`skill/`):** Reusable `SKILL.md` + helper script (`skill/scripts/axiom`) so agents know how to invoke AXIOM, interpret uncertainty, and start the local listener on demand.
+- **On-Demand Lifecycle:** `core/mcp-http.mjs` listens on `http://127.0.0.1:38472/mcp` and automatically closes each idle Rust session after **60 seconds** (pings do not extend the lease) to save battery and memory. Saved evidence remains on disk.
+
+### Scientific Engines (8 isolated workers)
+
+| Engine | Role in AXIOM |
+|---|---|
+| **Bullet** | Double-precision rigid-body free-fall simulation |
+| **GiNaC** | Exact symbolic polynomial expansion/comparison |
+| **Z3** | SMT constraint solving & counterexample search |
+| **SymEngine** | Fast symbolic expansion `(x+1)^n` (`n = 1..40`) |
+| **Lean 4** (`4.37.1`) | Formal proof verification (`Check.lean` & `grind` certificates) |
+| **MuJoCo** (`3.17.0`) | Physics simulation (`1..10000 ms` free fall) |
+| **RDKit** (`2026.09.3`) | Periodic table atomic weight lookup (`Z = 1..118`) |
+| **Cantera** (`3.2.0`) | Air density calculation at `101325 Pa` (`300..3000 K`) |
+
+---
+
+## MCP Tools (10)
+
+| Tool | Purpose |
+|---|---|
+| `create_world` | Create a vacuum free-fall world with specified `gravity_m_s2` |
+| `run_experiment` | Run Bullet simulation for `time_s`, recording analytic & step deltas |
+| `observe_state` | Retrieve a recorded run result by `run_id` |
+| `equilibrium` | Ideal closed 1:1 `A <-> B` chemical equilibrium given external `k_eq` and `total_mol` |
+| `verify_equation` | Check integer polynomial identity (degree 0–8) via GiNaC + Z3 |
+| `scientific_engine` | Call isolated `symengine`, `lean`, `mujoco`, `cantera`, or `rdkit` worker |
+| `prove_identity` | Bilingual (Arabic/English) integer polynomial identity prover/refuter (degree ≤ 8, single variable `x`/`س`) with Lean 4 certificate |
+| `replay_certificate` | Independently re-verify a JSON proof certificate and reject tampering |
+| `test_hypothesis` | Compare two predictions against a run (Gaussian Bayesian update with `sigma`, `prior_h1`, `tolerance`; prevents duplicate evidence weighting) |
+| `save_discovery` | Persist a candidate discovery locally (never claims universal proof) |
+
+---
+
+## Tests & Benchmarks Verified
+
+All raw outputs live under [`experiments/results/`](experiments/results/).
+
+### 1. Rust Core & Spec Suite (`experiments/results/TESTS.txt`)
+- **16 / 16 passing** (`12` state-machine & evidence-ledger spec tests in `core/tests/spec.rs`: `accept`, `crash`, `duplicate`, `invalid_units`, `leak`, `ledger`, `malformed`, `mismatch`, `missing`, `revision_limit`, `revision_success`, `tie`; plus `4` unit tests: `adapter::tests::bayes`, `adapter::tests::guard`, `proof::tests::bilingual`, `proof::tests::reject`).
+
+### 2. End-to-End MCP Smoke Test (`experiments/results/MCP-tests.txt`)
+- All 10 MCP tools discovered and exercised via an independent Node MCP client (`core/smoke.mjs`).
+- Bullet free fall (`g = 9.81 m/s²`, `t = 2 s`): `v = -19.619999999999916 m/s` (analytic error `8.53e-14`, step delta `2.13e-14`).
+- `symengine` `(x+1)^4` → `1 + 4*x + 6*x**2 + 4*x**3 + x**4`
+- `lean` (`Check.lean`) → `true`
+- `mujoco` (`100 ms` fall) → `-0.981 m/s`
+- `cantera` (`300 K`, `101325 Pa`) → `1.176819 kg/m³`
+- `rdkit` (`Z = 6`) → `12.011`
+
+### 3. Bilingual Autoformalization & Proof Certificates (`experiments/results/proof-results.txt`)
+- Arabic valid claim `أثبت أن (س+١)² يساوي س²+٢س+١` → **`PROVED`** via Lean 4 (`theorem axiom_identity ... := by grind`), GiNaC (`true`), and Z3 (`unsat`).
+- English false claim `Prove (x+1)^2=x^2+1` → **`REFUTED`** with counterexample `x = 1` (`4 ≠ 2`), GiNaC (`false`), Z3 (`sat`).
+- Modified certificate rejected by `replay_certificate` (covered by `proof::tests::reject`).
+
+### 4. Fault Isolation Test (`experiments/results/fault.txt`)
+- Simulated Z3 crash (`SIGSEGV`, signal `11`) → captured as **`INVALID_RUN`** while the MCP server stayed alive.
+- Simulated Z3 hang → killed by timeout after `12005.97 ms` (signal `9`) → captured as **`INVALID_RUN`**.
+
+### 5. On-Device Engine Benchmark (ARM64 Linux, `experiments/results/benchmark.csv`)
+Measured across 48 runs (1 cold + 5 warm runs per engine):
+
+| Engine | First (ms) | Median next 5 (ms) | Max peak (MiB) | Median CPU (ms) |
+|---|---:|---:|---:|---:|
+| bullet | 34.77 | 54.62 | 16.43 | 38.07 |
+| ginac | 28.56 | 41.03 | 10.68 | 23.19 |
+| z3 | 67.17 | 77.46 | 24.05 | 57.30 |
+| symengine | 129.76 | 167.76 | 35.75 | 96.98 |
+| mujoco | 86.73 | 149.65 | 38.08 | 88.29 |
+| rdkit | 71.33 | 83.69 | 10.68 | 50.71 |
+| cantera | 158.04 | 167.53 | 38.48 | 99.51 |
+| lean | 1756.91 | 1822.20 | 507.63 | 995.04 |
+
+### 6. Exploratory Research Experiments
+These are **finite numerical experiments**, not solutions to open Millennium/Clay problems:
+
+- **Riemann Zeta Finite Check ([`experiments/riemann/riemann.c`](experiments/riemann/riemann.c)):** Using FLINT `acb_dirichlet_zeta_nzeros` and `acb_dirichlet_hardy_z_zeros`, verified **649** disjoint zero intervals on the critical line `Re(s) = 1/2` up to height `1000` with zero violations in the tested interval. Does **not** prove the Riemann Hypothesis.
+- **SU(2) Kogut–Susskind Plaquette Ladder ([`experiments/yang-mills-ladder/ym_ladder.mjs`](experiments/yang-mills-ladder/ym_ladder.mjs)):**
+  - Single-plaquette model `H_nm = n(n+2)δ_nm − t(δ_{n,m+1} + δ_{n,m-1})`: improved Gershgorin bound on `{u_0 = 0}` gives `E_1 ≥ min(3−t, 8−2t)` (`2.0` at `t=1`, positive for `t < 3`, compared with the earlier `3−2t` bound).
+  - Coupled 2-plaquette SU(2) gauge-invariant basis `|n1, n2, nr⟩` using exact Wigner `6j²` matrix elements (`nMax = 8`, 215 states). Verified exact operator identities on interior states: `[χ_{1/2}(U1), χ_{1/2}(U2)]` max error `5.55e-16` and `χ_{1/2}(U1)² = 1 + χ_1(U1)` sum-rule max error `4.44e-16`.
+  - Sample gaps: at `t = 1`, `3.354585` (2-plaquette) vs `3.426289` (1-plaquette); at `t = 8`, `9.069539` (2-plaquette) vs `9.914956` (1-plaquette). Does **not** solve the 4D Yang–Mills mass gap problem.
+
+---
+
+## How to Install & Enable Inside AI Models / Agents
+
+### 1. Build & Install (Alpine Linux ARM64)
+`install.sh` checks architecture/OS, installs Alpine dependencies (`cargo`, `g++`, `bullet-dev`, `ginac-dev`, `cln-dev`, `z3`, `nodejs`, etc.), downloads pinned ARM64 scientific engines (with SHA-256 verification), builds the Rust core, runs the tests, and installs the `axiom` skill to `~/.agents/skills/axiom` (and symlinks `~/.claude/skills/axiom`).
+
+> Requires ~8 GB free disk space (Lean 4 alone is ~663 MB compressed).
+
+```bash
+bash install.sh
+```
+
+To build only the Rust core & existing system engines (Bullet, GiNaC, Z3) without downloading Lean/MuJoCo/RDKit/Cantera:
+
+```bash
+cd core
+apk add cargo g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs
+cargo build --locked
+cargo test --locked
+```
+
+### 2. Connect via MCP (`stdio`)
+Add AXIOM to any MCP-capable agent client (Claude Desktop, Cursor, OpenCode, custom agent harness):
+
+```json
+{
+  "mcpServers": {
+    "axiom": {
+      "command": "/absolute/path/to/core/target/debug/axiom-core",
+      "args": []
+    }
+  }
+}
+```
+
+### 3. Connect via Local HTTP MCP
+Start the on-demand loopback HTTP server (no API key; keep bound to `127.0.0.1`):
+
+```bash
+cd core
+node mcp-http.mjs
+# Endpoint: http://127.0.0.1:38472/mcp
+# Health:   http://127.0.0.1:38472/health
+```
+
+Register in your MCP client settings:
+- **Name:** `AXIOM`
+- **URL:** `http://127.0.0.1:38472/mcp`
+- **API Key:** *(leave empty)*
+
+Each session closes automatically after 60 seconds of inactivity; expired sessions return HTTP `404` and require a fresh `initialize`.
+
+### 4. Use the Shared Agent Skill (Buddy / OpenCode / Claude Code)
+Copy `skill/` to `~/.agents/skills/axiom` (and optionally symlink `~/.claude/skills/axiom`). Agents with shell access can then run:
+
+```sh
+A="$HOME/.agents/skills/axiom/scripts/axiom"
+"$A" start
+"$A" list
+"$A" prove_identity '{"query":"أثبت أن (س+١)^٢ = س^٢ + ٢س + ١"}'
+"$A" batch '[["create_world",{"gravity_m_s2":9.81}],["run_experiment",{"world_id":0,"time_s":1}],["observe_state",{"run_id":0}]]'
+```
+
+See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT-BRIEF-AR.md) for the exact prompt contract given to agents.
+
+---
+
+## Limitations & Security Notes
+
+- The local HTTP server has **no API key** — keep it bound strictly to `127.0.0.1`.
+- `prove_identity` currently handles **single-variable integer polynomial identities up to degree 8** (`x` or `س`).
+- `equilibrium` models an ideal 1:1 closed reaction using an externally supplied `k_eq`; it does not compute `k_eq` from molecular structure.
+- `test_hypothesis` assumes a Gaussian measurement error (`sigma` supplied by the caller) across two hypotheses.
+- Simulations are conditional on their stated assumptions (e.g. vacuum, constant gravity) and are **never** empirical observations.
+- The `RLIMIT_AS` limit caps virtual address space, not physical RSS.
+
+---
+
+## الملخص بالعربية
+
+**AXIOM** هو مختبر علمي محلي صُمّم أساساً **لتعزيز قدرات نماذج الذكاء الاصطناعي والوكلاء (AI Agents)** على التفكير المنطقي والتحقق العلمي بدل التخمين. تطبيق الهاتف اختياري وثانوي، ولذلك **لم يُرفع هنا**؛ جوهر المشروع هو نواة Rust وخادم MCP بعشر أدوات و8 محركات علمية معزولة: **Bullet وGiNaC وZ3 وSymEngine وLean 4 وMuJoCo وRDKit وCantera**.
+
+- **الاختبارات المنفّذة:** نجاح `16/16` اختبار Rust، اختبار جميع أدوات MCP العشر، إثبات متطابقة عربية (`PROVED`) ونقض ادعاء إنجليزي (`REFUTED` عند `x=1`) عبر Lean 4 وGiNaC وZ3 مع رفض الشهادة المعدّلة، واختبار عزل الأعطال (`SIGSEGV` والمهلة الزمنية) كـ `INVALID_RUN` دون إسقاط الخادم، إضافة إلى قياس الأداء الفعلي على ARM64 (`experiments/results/benchmark.csv`).
+- **التجارب البحثية المحدودة:** التحقق العددي من `649` صفراً لدالة زيتا على الخط الحرج حتى ارتفاع `1000` عبر FLINT، واختبار نموذج Kogut–Susskind SU(2) لبلاكت واحد وبلاكتين مترابطين (`experiments/yang-mills-ladder/ym_ladder.mjs`). هذه نتائج محدودة لا تحل فرضية ريمان أو مسألة يانغ–ميلز الأصلية.
+- **التفعيل داخل النماذج والوكلاء:** عبر `install.sh` ثم ربطه كخادم MCP (`stdio` أو `http://127.0.0.1:38472/mcp` بإطفاء تلقائي بعد 60 ثانية خمول) أو عبر مهارة `skill/SKILL.md` كما هو موضّح في [docs/AGENT-BRIEF-AR.md](docs/AGENT-BRIEF-AR.md).

@@ -1,0 +1,48 @@
+[
+  'create_world',
+  'equilibrium',
+  'observe_state',
+  'run_experiment',
+  'save_discovery',
+  'scientific_engine',
+  'test_hypothesis',
+  'verify_equation'
+]
+[
+  {
+    address_space_mib: 1024,
+    engine: 'z3',
+    metrics: {
+      cpu_ms: 33.559,
+      cpu_percent: 57.75997293255346,
+      exit_code: 0,
+      peak_kib: 11096,
+      signal: null,
+      timed_out: false,
+      wall_ms: 58.100789
+    },
+    native_exit: null,
+    native_signal: 11,
+    request: { a: [Array], b: [Array], engine: 'z3' },
+    source_type: 'symbolic_exact',
+    status: 'INVALID_RUN',
+    timeout_ms: 12000,
+    value: ''
+  },
+  {
+    address_space_mib: 1024,
+    engine: 'z3',
+    metrics: {
+      cpu_ms: 23.262999999999998,
+      cpu_percent: 0.19376185835139767,
+      exit_code: null,
+      peak_kib: 11096,
+      signal: 9,
+      timed_out: true,
+      wall_ms: 12005.974859
+    },
+    request: { a: [Array], b: [Array], engine: 'z3' },
+    status: 'INVALID_RUN',
+    timeout_ms: 12000
+  }
+]

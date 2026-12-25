@@ -1,0 +1,6 @@
+#!/bin/sh
+base=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+l=$base/usr/lib/aarch64-linux-gnu
+export LEAN_SYSROOT=$base/lean-4.37.1-linux_aarch64
+export LEAN_PATH=$LEAN_SYSROOT/lib/lean
+exec "$l/ld-linux-aarch64.so.1" --library-path "$l:$LEAN_SYSROOT/lib:$LEAN_PATH:$base/science/lib" "$LEAN_SYSROOT/bin/lean" "$@"

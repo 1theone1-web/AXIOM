@@ -1,0 +1,24 @@
+---
+name: axiom
+description: Use or develop the local AXIOM scientific sandbox (أكسيوم) for polynomial identity proofs, formal checks, physics simulations, chemistry and evidence review. Use for AXIOM project work or supported scientific tool requests, not routine arithmetic.
+---
+هاي الأداة صمّمناها إلك يا Buddy حتى تنطي نتائج أدق. طابق صياغة المسألة مع طلب المستخدم، تحقّق من الحساب ووضّح حدود الدليل. راجع README.txt في مجلد المشروع الرئيسي.
+
+
+Prefer the connected AXIOM MCP tools when listed. In Buddy Linux the helper works independently of Buddy MCP registration. Run these commands from any project.
+
+```sh
+A="$HOME/.agents/skills/axiom/scripts/axiom"
+"$A" start
+"$A" list
+"$A" prove_identity '{"query":"أثبت أن (س+١)^٢ = س^٢ + ٢س + ١"}'
+"$A" batch '[["create_world",{"gravity_m_s2":9.81}],["run_experiment",{"world_id":0,"time_s":1}],["observe_state",{"run_id":0}]]'
+```
+
+Each helper invocation opens a fresh session. Use batch for dependent requests with known IDs. For dynamic workflows use a single MCP session. The HTTP endpoint is http://127.0.0.1:38472/mcp on this phone only. Helper calls automatically start the HTTP listener. If Buddy MCP is unreachable, run the helper start command before retrying discovery. After 60 idle seconds the Rust session ends. On HTTP 404 reinitialize and recreate any in-memory worlds. Saved evidence persists. Do not retry a write with unknown outcome.
+
+Use prove_identity for integer polynomial identities in x or س through degree 8. Check formal against the intended claim. Pass the complete JSON string as certificate to replay_certificate. For verify_equation use low-degree-first integer arrays left and right.
+For scientific_engine supply engine and n. symengine expands (x+1)^n for 1–40, lean with 0 checks the fixed addition theorem, mujoco accepts 1–10000 ms fall, cantera accepts 300–3000 K air density, rdkit accepts atomic numbers 1–118. equilibrium takes total_mol and k_eq for ideal 1:1 equilibrium. test_hypothesis uses run_id, two predictions, tolerance and optional sigma and prior_h1. save_discovery stores a candidate only when requested.
+Report assumptions, units and uncertainty. Distinguish simulation, empirical observation and formal proof. Exclude INVALID_RUN from inference. Preserve INCONCLUSIVE and UNSUPPORTED.
+
+For authorized development locate the project with the helper's path command. Read ../README.txt. Rebuild via cargo build --offline then run cargo test --offline, node smoke.mjs and node proof-test.mjs. Start a fresh MCP session to pick up the binary. Keep the runtime directory intact.

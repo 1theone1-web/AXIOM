@@ -1,0 +1,36 @@
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test adapter::tests::bayes ... ok
+test proof::tests::bilingual ... ok
+test proof::tests::reject ... ok
+test adapter::tests::guard ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+
+running 12 tests
+test invalid_units ... ok
+test crash ... ok
+test accept ... ok
+test malformed ... ok
+test leak ... ok
+test duplicate ... ok
+test mismatch ... ok
+test ledger ... ok
+test missing ... ok
+test revision_limit ... ok
+test tie ... ok
+test revision_success ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

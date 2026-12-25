@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p downloads science
+fetch(){
+ local hash=$1 url=$2 dest=downloads/$3
+ if ! echo "$hash  $dest"|sha256sum -c - >/dev/null 2>&1; then
+ curl -fLsS --retry 5 --connect-timeout 30 -o "$dest.part" "$url"
+ echo "$hash  $dest.part"|sha256sum -c -
+ mv "$dest.part" "$dest"
+ fi
+}
+base=https://deb.debian.org/debian/pool/main/g/glibc
+fetch ebcfd639bfc151e63d4826ea573aebc2a1cda2e0558b544fe712ea0fbd58ac30 "$base/libc6_2.41-12+deb13u6_arm64.deb" libc.deb
+fetch 8d673c98e7eace49037a0133dbb17dd0387ce7d23bee6d9b717df0c4f0e04a77 "$base/libc6-dev_2.41-12+deb13u6_arm64.deb" dev.deb
+fetch 284f20f4d9646a91ea9ad3af2972507e25692f20e39e3d0d082ae8876a0b9adf https://conda.anaconda.org/conda-forge/linux-aarch64/librdkit-dev-2026.09.3-h36333f0_0.conda headers.conda
+fetch c352ce80a7d9e673d3436968ed5833799a6dc874f9ea3fee9e01506632d9ceca https://raw.githubusercontent.com/Cantera/cantera/v3.2.0/data/air.yaml air.yaml
+cp downloads/air.yaml .
+ar p downloads/libc.deb data.tar.xz | tar xJf - ./usr/lib/aarch64-linux-gnu
+ar p downloads/dev.deb data.tar.xz | tar xJf - ./usr/lib/aarch64-linux-gnu/Scrt1.o
+unzip -p downloads/headers.conda 'pkg-*'|zstd -dc|tar xf -
+while read -r hash url; do
+ name=${url##*/}
+ fetch "$hash" "$url" "$name"
+ unzip -p "downloads/$name" 'pkg-*'|zstd -dc|tar -C science -xf -
+done <packages.txt
+sh compile
+fetch 58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux_aarch64.tar.zst lean-full.zst
+zstd -dc < downloads/lean-full.zst |tar xf -
+chmod +x lean run
+sh verify

@@ -1,0 +1,10 @@
+#!/bin/sh
+cd "$HOME/.buddy/work/AXIOM-Buddy/core" || exit 1
+case "$1" in
+ path) pwd;;
+ start) if ! curl -fsS http://127.0.0.1:38472/health 2>/dev/null; then
+ node -e 'require("node:child_process").spawn(process.execPath,["mcp-http.mjs"],{detached:true,stdio:"ignore"}).unref()'
+ curl --retry 3 --retry-connrefused -fsS http://127.0.0.1:38472/health; fi;;
+ stdio) exec target/debug/axiom-core;;
+ *) "$HOME/.agents/skills/axiom/scripts/axiom" start >/dev/null 2>&1 || exit 1; exec node mcp-client.mjs "$@";;
+esac
