@@ -173,6 +173,13 @@ impl Lab {
         let input=json!({"steps":p.steps,"values":p.values,"errors":p.errors,"tolerance":p.tolerance,"target":p.target}).to_string();
         audit_script("lab.py", &["analyze_convergence",&input])
     }
+    #[tool(description = "Independently recompute Li 1..100 with directed MPFR constants and integer interval arithmetic. query = audit_li directory ID. Verifies containment only, not Lean or provenance.")]
+    fn verify_li_mpfr(&self, Parameters(p): Parameters<Question>) -> String {
+        if p.query.len()!=64 || !p.query.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return json!({"status":"INVALID_ID"}).to_string();
+        }
+        audit_script("li_mpfr.py", &[&p.query])
+    }
     #[tool(description = "Independently verify Li intervals and Lean. query is the 64 digit hex audit run ID")]
     fn verify_li(&self, Parameters(p): Parameters<Question>) -> String {
         if p.query.len() != 64 || !p.query.bytes().all(|c| c.is_ascii_hexdigit()) {

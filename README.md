@@ -12,7 +12,7 @@ Created by **THE ONE** with development assistance from **ChatGPT (OpenAI)** and
 
 ---
 
-## Research update · 20 MCP tools
+## Research update · 21 MCP tools
 
 AXIOM now checks batches of equations, replays saved results across sessions, audits finite Li coefficients and studies SU(2) signals on periodic Euclidean lattices. See the [change log and reproduction commands](CHANGELOG.md) or [الدليل العربي للتحديث](docs/RESEARCH-AR.md).
 
@@ -52,7 +52,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 
 ---
 
-## MCP Tools (20)
+## MCP Tools (21)
 
 | Tool | Purpose |
 |---|---|
@@ -73,6 +73,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 | `replay_lab` | Repeat a lab report and compare its contents |
 | `audit_li` | Compute 100 Li intervals at 384 bits and compare 16 published entries |
 | `verify_li` | Cross-check at 512 bits using a second formula and recheck the Lean file |
+| `verify_li_mpfr` | Recompute Li 1–100 without Arb or binary64 and check [exact decimal containment](docs/LI-MPFR.md) |
 | `su2_lattice` | Simulate periodic Wilson SU(2) in three spatial dimensions and Euclidean time |
 | `su2_signal` | Compare raw and spatially smoothed operators on identical configurations |
 | `su2_gevp` | Analyze two-operator correlation matrices and check candidate mass plateaus |
@@ -282,7 +283,7 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 
 ## الملخص بالعربية
 
-طوّر THE ONE نواة AXIOM من ١٠ إلى ٢٠ أداة MCP. تشمل الإضافات فحص المعادلات على دفعات، وإعادة الحساب، وتحليل التقارب، وتدقيق معاملات لي، ومحاكاة شبكات SU(2). بقي تطبيق أندرويد منفصلاً عن المستودع.
+طوّر THE ONE نواة AXIOM من ١٠ إلى ٢١ أداة MCP. تشمل الإضافات فحص المعادلات على دفعات، وإعادة الحساب، وتحليل التقارب، وتدقيق معاملات لي، ومحاكاة شبكات SU(2). بقي تطبيق أندرويد منفصلاً عن المستودع.
 
 طابقت الحسابات ١٦ قيمة مشتركة مع جدول ماسلانكا. أثبت Lean إيجابية بسط ومقام الحدود الدنيا فقط. وفي تسع سلاسل محاكاة لم تظهر كتلة مستقرة تستوفي شروط الفحص. لا تحسم هذه النتائج فرضية ريمان أو فجوة الكتلة.
 

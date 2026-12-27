@@ -71,3 +71,7 @@ Added `axiom doctor` with eight local engine probes, individual and core-only ch
 ## Interval verification · 20 MCP tools
 
 Added interval_verify and replay_lab support for six operations with maryada 0.3.1 and optional FLINT/Arb cross-checks. The full installer requires the Arb helper. Minimum Rust is now 1.89. Includes 20 MCP cases plus unit tests for overlap, conflict and invalid domains.
+
+## Independent Li verification · 21 MCP tools
+
+Added [verify_li_mpfr](docs/LI-MPFR.md) for exact containment comparisons against saved decimal bounds. Uses MPFR, GMP and integer intervals with an explicit Euler–Maclaurin tail bound. Includes regressions for sub-binary64 displacements, partial overlaps and reversed bounds. Existing maryada and Arb checks remain available.

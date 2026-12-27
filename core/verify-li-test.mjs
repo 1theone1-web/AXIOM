@@ -11,9 +11,13 @@ async function call(name,args){let r=await rpc('tools/call',{name,arguments:args
 try{
 await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});
 send('notifications/initialized',{},false);
-let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,20);
+let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,21);
 assert.equal((await call('verify_li',{query:'../'})).status,'INVALID_ID');
 const result=await call('verify_li',{query:process.argv[2]});
 console.log(result);
+const independent=await call("verify_li_mpfr",{query:process.argv[2]});
+console.log(independent);
+assert.equal(independent.status,"CONTAINED");
+assert.equal(independent.contained,100);
 assert.equal(result.status,'VERIFIED');
 } finally {child.kill()}

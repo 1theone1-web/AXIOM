@@ -44,13 +44,13 @@ admin=()
 if ((EUID!=0)); then admin=(sudo); fi
 if [[ $backend == alpine* ]]; then
  packages=(cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc python3 py3-numpy)
- if [[ $backend == alpine ]];then packages+=(flint-dev);fi
+ if [[ $backend == alpine ]];then packages+=(flint-dev mpfr-dev gmp-dev);fi
  if ! apk info -e "${packages[@]}" >/dev/null;then "${admin[@]}" apk add "${packages[@]}";fi
 else
  "${admin[@]}" apt-get update
  packages=(build-essential libbullet-dev libginac-dev libcln-dev z3 nodejs curl ca-certificates util-linux python3 python3-numpy)
  if [[ $backend == debian ]];then
-  packages+=(zstd python3-venv libflint-dev libgl1)
+  packages+=(zstd python3-venv libflint-dev libmpfr-dev libgmp-dev libgl1)
   if apt-cache show libglib2.0-0t64 >/dev/null 2>&1; then packages+=(libglib2.0-0t64); else packages+=(libglib2.0-0); fi
   if apt-cache show libflint-arb-dev >/dev/null 2>&1; then packages+=(libflint-arb-dev);fi
  fi
@@ -70,6 +70,7 @@ if [[ $backend != *-core ]]; then
  node smoke.mjs
  node proof-test.mjs
  node interval-test.mjs
+ python3 audit/test_li_mpfr.py
 fi
 node lab-test.mjs
 python3 test_doctor.py
