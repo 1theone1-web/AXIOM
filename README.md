@@ -12,7 +12,7 @@ Created by **THE ONE** with development assistance from **ChatGPT (OpenAI)** and
 
 ---
 
-## Research update · 19 MCP tools
+## Research update · 20 MCP tools
 
 AXIOM now checks batches of equations, replays saved results across sessions, audits finite Li coefficients and studies SU(2) signals on periodic Euclidean lattices. See the [change log and reproduction commands](CHANGELOG.md) or [الدليل العربي للتحديث](docs/RESEARCH-AR.md).
 
@@ -52,7 +52,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 
 ---
 
-## MCP Tools (19)
+## MCP Tools (20)
 
 | Tool | Purpose |
 |---|---|
@@ -66,6 +66,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 | `replay_certificate` | Recompute a proof or expansion certificate and compare its contents |
 | `test_hypothesis` | Compare two predictions against a run (Gaussian Bayesian update with `sigma`, `prior_h1`, `tolerance`; prevents duplicate evidence weighting) |
 | `save_discovery` | Persist a candidate discovery locally (never claims universal proof) |
+| `interval_verify` | Compare maryada 0.3.1 against 256-bit FLINT/Arb endpoint bounds |
 | `replay_run` | Recompute a saved evidence object in fresh session state |
 | `audit_identities` | Check up to 24 polynomial equations and test counterexamples by substitution |
 | `analyze_convergence` | Check finite refinement trends, uncertainty bounds and target agreement |
@@ -77,6 +78,22 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 | `su2_gevp` | Analyze two-operator correlation matrices and check candidate mass plateaus |
 
 ---
+
+## Interval verification
+
+```sh
+A="$HOME/.agents/skills/axiom/scripts/axiom"
+"$A" interval_verify '{"op":"sqr","a":[-1,1]}'
+"$A" interval_verify '{"op":"div","a":[1,2],"b":[-1,1]}'
+```
+
+Inputs are finite, ordered binary64 bounds. Decimal input is converted to binary64 first. Use `sqr` for a repeated variable and `mul` for independent operands. Supported operations are add, sub, mul, div, sqr and sqrt. For bounded, defined inputs the Arb helper evaluates corner extrema (also zero inside a square) and rounds outward to binary64. The comparison concerns a single operation. It does not bound modelling or series truncation errors.
+
+- **MATCH** means equal outer bounds. **WIDER** means maryada encloses a narrower Arb result.
+- **CONFLICT** means a certified endpoint range lies outside the maryada interval. **INCONCLUSIVE** covers ambiguous rounding, unavailable Arb, domain issues and overflow. Nonfinite endpoints use strings `-inf` and `+inf`.
+- Pass the whole JSON result as a string to `replay_lab`. Reproduction is not a Lean proof.
+
+Rust 1.89 or newer is required. Full installation requires FLINT/Arb headers and runs `node interval-test.mjs`. A core build without Arb still returns maryada results, marked INCONCLUSIVE. To enable cross-checks after installing FLINT, rebuild inside core with `AXIOM_REQUIRE_ARB=1 cargo build --locked`. Keep the build directory with the executable.
 
 ## Initial release tests and benchmarks · d1f0acb
 
@@ -149,7 +166,7 @@ bash install.sh
 
 **Options** — `--core` skips optional runtime installation. It retains Bullet, GiNaC, Z3, numerical diagnostics and the Python research lab. The server still lists the same tools. Calls needing absent dependencies can fail or be inconclusive. `--full` requires a supported full backend and never silently selects core. `--docker` builds locally, without publishing an image. Combine any one option with `--dry-run`. Run `bash test-platform.sh` to check installer routing.
 
-Use a current stable Rust toolchain (at least 1.88) from [rustup](https://rustup.rs/) on Debian/Ubuntu, Python 3.11–3.13 and Node 18+. Run as your normal user with sudo available for system packages. Alpine uses its own Rust packages. Allow at least 8 GB for a full installation and more for Docker. The installer copies the checkout to `~/.buddy/work/AXIOM-Buddy`. To retry, run the same command from that directory. Avoid copying a populated runtime or target directory between architectures.
+Use a current stable Rust toolchain (at least 1.89) from [rustup](https://rustup.rs/) on Debian/Ubuntu, Python 3.11–3.13 and Node 18+. Run as your normal user with sudo available for system packages. Alpine uses its own Rust packages. Allow at least 8 GB for a full installation and more for Docker. The installer copies the checkout to `~/.buddy/work/AXIOM-Buddy`. To retry, run the same command from that directory. Avoid copying a populated runtime or target directory between architectures.
 
 The glibc backend uses architecture-specific Lean 4.37.1 archives checked against SHA-256 and pinned Python wheels for SymEngine, MuJoCo, Cantera and RDKit. Worker versions may differ from the Alpine table and are reported per result. Re-run Li audits after upgrading because their source hashes include the Lean launcher and FLINT integration.
 
@@ -265,7 +282,7 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 
 ## الملخص بالعربية
 
-طوّر THE ONE نواة AXIOM من ١٠ إلى ١٩ أداة MCP. تشمل الإضافات فحص المعادلات على دفعات، وإعادة الحساب، وتحليل التقارب، وتدقيق معاملات لي، ومحاكاة شبكات SU(2). بقي تطبيق أندرويد منفصلاً عن المستودع.
+طوّر THE ONE نواة AXIOM من ١٠ إلى ٢٠ أداة MCP. تشمل الإضافات فحص المعادلات على دفعات، وإعادة الحساب، وتحليل التقارب، وتدقيق معاملات لي، ومحاكاة شبكات SU(2). بقي تطبيق أندرويد منفصلاً عن المستودع.
 
 طابقت الحسابات ١٦ قيمة مشتركة مع جدول ماسلانكا. أثبت Lean إيجابية بسط ومقام الحدود الدنيا فقط. وفي تسع سلاسل محاكاة لم تظهر كتلة مستقرة تستوفي شروط الفحص. لا تحسم هذه النتائج فرضية ريمان أو فجوة الكتلة.
 

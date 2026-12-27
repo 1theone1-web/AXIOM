@@ -29,3 +29,5 @@ Use audit_li for indices 1–100 and verify_li with query set to the audit direc
 Use su2_lattice or su2_signal for finite periodic SU(2) measurements. Supply space, time, beta, seed, warmup, samples, stride and hot. Pass the su2_signal raw_sha256 to su2_gevp as query. Report finite-volume limits and preserve INCONCLUSIVE.
 
 For local engine diagnostics run the helper with doctor, doctor --core, or doctor --engine symengine --json. This probes workers without the HTTP service. Exit 1 means findings. Report missing dependencies separately from unclassified failures. Do not install packages automatically during diagnosis.
+
+Use interval_verify for one add, sub, mul, div, sqr or sqrt on finite closed binary64 intervals. Supply a=[lo,hi] and b=[lo,hi] for binary operations only. sqr preserves dependence while mul treats inputs independently. MATCH means agreeing outward bounds, not a formal proof. Preserve WIDER, CONFLICT and INCONCLUSIVE with their reasons. If a divisor includes zero, inspect the domain and never report an unrestricted quotient as a point estimate. Recheck the full JSON result with replay_lab.

@@ -1,3 +1,4 @@
+mod intervals;
 mod evidence;
 mod isolation;
 mod proof;
@@ -27,6 +28,7 @@ input!(Chem,total_mol:f64,k_eq:f64);
 input!(Math,left:Vec<i32>,right:Vec<i32>);
 input!(Test,run_id:usize,predictions:[f64;2],tolerance:f64,sigma:Option<f64>,prior_h1:Option<f64>);
 input!(Claims,identities:Vec<String>);
+input!(Bounds,op:String,a:[f64;2],b:Option<[f64;2]>);
 input!(Gauge,space:u32,time:u32,beta:f64,seed:u32,warmup:u32,samples:u32,stride:u32,hot:bool);
 input!(Series,steps:Vec<f64>,values:Vec<f64>,errors:Option<Vec<f64>>,tolerance:f64,target:Option<f64>);
 input!(Question,query:String);
@@ -84,6 +86,24 @@ fn audit_script(script: &str, args: &[&str]) -> String {
 }
 #[tool_router]
 impl Lab {
+    #[tool(description = "Compare maryada binary64 interval bounds against 256-bit Arb. op add/sub/mul/div requires a and b; sqr/sqrt requires a only. Each interval is [lower,upper].")]
+    fn interval_verify(&self, Parameters(p): Parameters<Bounds>) -> String {
+        let mut result=intervals::verify(&p.op,p.a,p.b);
+        result["summary_ar"]=json!(match result["status"].as_str(){
+            Some("MATCH")=>"تطابق الحدّان بعد التقريب الخارجي إلى binary64. لا يمثّل التطابق برهاناً رسمياً.",
+            Some("WIDER")=>"فاصل ماريادا يشمل حدود Arb لكنه أوسع.",
+            Some("CONFLICT")=>"استبعد فاصل ماريادا قيمة أكدها فحص Arb. راجع المدخلات والمحركين.",
+            Some("INVALID_RUN")=>"تحقق من ترتيب الحدود وعدد المعاملات واسم العملية.",
+            _=>match result["reason"].as_str(){
+                Some("EMPTY_DOMAIN")=>"لا توجد قيم معرّفة ضمن المجال.",
+                Some("PARTIAL_DOMAIN")=>"الجذر معرّف على الجزء غير السالب فقط.",
+                Some("DIVISOR_CONTAINS_ZERO")=>"المقام يشمل الصفر. الفاصل الناتج غلاف للقيم المعرّفة فقط.",
+                Some("BINARY64_OVERFLOW")=>"تجاوز الناتج نطاق الأعداد المحدودة للمحرك.",
+                _=>"تعذّر تأكيد الحدود بالمحرك الثاني. راجع حقل السبب."
+            }
+        });
+        result.to_string()
+    }
     #[tool(description = "Periodic Wilson SU(2) pilot in 3+1 Euclidean dimensions. space 4 or 6, time 8 or 12, beta 0..3, seed u32, warmup 0..400, samples 32..256 multiple of 8, stride 1..4, hot boolean. Exploratory correlators only.")]
     fn su2_lattice(&self, Parameters(p): Parameters<Gauge>) -> String {
         let input=json!({"space":p.space,"time":p.time,"beta":p.beta,"seed":p.seed,"warmup":p.warmup,
@@ -101,7 +121,7 @@ impl Lab {
         if p.query!="followup" && (p.query.len()!=64 || !p.query.bytes().all(|c|c.is_ascii_hexdigit())) {return err();}
         audit_script("gevp.py",&[&p.query])
     }
-    #[tool(description = "Repeat su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
+    #[tool(description = "Repeat interval_verify, su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
     fn replay_lab(&self, Parameters(p): Parameters<Replay>) -> String {
         if p.certificate.len()>512000 {return err();}
         let Ok(old)=serde_json::from_str::<Value>(&p.certificate) else {return err()};
@@ -109,6 +129,10 @@ impl Lab {
         if request["schema"]!="axiom.lab.v1" {return err();}
         let args=request["arguments"].clone();
         let output=match request["tool"].as_str(){
+            Some("interval_verify")=>{
+                let Ok(x)=serde_json::from_value::<Bounds>(args) else {return err()};
+                self.interval_verify(Parameters(x))
+            }
             Some("su2_gevp")=>{
                 let Ok(x)=serde_json::from_value::<Question>(args) else {return err()};
                 self.su2_gevp(Parameters(x))

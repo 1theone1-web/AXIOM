@@ -11,7 +11,7 @@ async function call(name,args){let r=await rpc('tools/call',{name,arguments:args
 try{
 await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});
 send('notifications/initialized',{},false);
-let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,19);
+let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,20);
 assert.equal((await call('verify_li',{query:'../'})).status,'INVALID_ID');
 const result=await call('verify_li',{query:process.argv[2]});
 console.log(result);

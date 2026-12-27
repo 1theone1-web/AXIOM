@@ -67,3 +67,7 @@ A separate build using the locked dependencies and installed scientific runtime 
 ## Worker diagnostics
 
 Added `axiom doctor` with eight local engine probes, individual and core-only checks, Arabic status labels, JSON output and suggested next steps. The installer adds a shortcut under ~/.local/bin when the name is free. Existing commands are preserved. Diagnostic tests exercise missing components, invalid results, worker failures and timeouts.
+
+## Interval verification · 20 MCP tools
+
+Added interval_verify and replay_lab support for six operations with maryada 0.3.1 and optional FLINT/Arb cross-checks. The full installer requires the Arb helper. Minimum Rust is now 1.89. Includes 20 MCP cases plus unit tests for overlap, conflict and invalid domains.

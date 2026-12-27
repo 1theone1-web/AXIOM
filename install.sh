@@ -56,11 +56,12 @@ else
  fi
  "${admin[@]}" apt-get install -y --no-install-recommends "${packages[@]}"
 fi
-if ! command -v cargo >/dev/null || ! rustc --version | awk -F'[ .]' '{exit !($2>1 || ($2==1 && $3>=88))}';then
- echo 'Install current stable Rust (>=1.88) from https://rustup.rs and rerun, or use --docker.' >&2
+if ! command -v cargo >/dev/null || ! rustc --version | awk -F'[ .]' '{exit !($2>1 || ($2==1 && $3>=89))}';then
+ echo 'Install current stable Rust (>=1.89) from https://rustup.rs and rerun, or use --docker.' >&2
  exit 1
 fi
 cd core
+if [[ $backend != *-core ]];then export AXIOM_REQUIRE_ARB=1;fi
 cargo build --locked -j 3
 cargo test --locked -j 3
 if [[ $backend != *-core ]]; then
@@ -68,6 +69,7 @@ if [[ $backend != *-core ]]; then
  else (cd runtime && bash setup-native "$arch");fi
  node smoke.mjs
  node proof-test.mjs
+ node interval-test.mjs
 fi
 node lab-test.mjs
 python3 test_doctor.py
