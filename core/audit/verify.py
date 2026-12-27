@@ -25,7 +25,7 @@ def verify(key,root=BASE/'runs'):
     proof=['import Init']
     with tempfile.TemporaryDirectory() as tmp:
         exe=tmp+'/cross'
-        sp.run(['gcc',str(BASE/'cross.c'),'-lflint','-o',exe],check=True,timeout=30)
+        sp.run(['gcc',str(BASE/'cross.c'),*([] if Path('/usr/include/flint/arb_poly.h').exists() else ['-lflint-arb']),'-lflint','-o',exe],check=True,timeout=30)
         lines=sp.check_output([exe],text=True,timeout=60).splitlines()
         require(len(lines)==100,'cross count')
         for n,(line,row) in enumerate(zip(lines,doc['rows']),1):

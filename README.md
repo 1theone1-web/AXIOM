@@ -37,7 +37,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 - **Portable Agent Skill (`skill/`):** Reusable `SKILL.md` + helper script (`skill/scripts/axiom`) so agents know how to invoke AXIOM, interpret uncertainty, and start the local listener on demand.
 - **On-Demand Lifecycle:** `core/mcp-http.mjs` listens on `http://127.0.0.1:38472/mcp` and automatically closes each idle Rust session after **60 seconds** (pings do not extend the lease) to save battery and memory. Saved evidence remains on disk.
 
-### Scientific Engines (8 isolated workers)
+### Scientific Engines (original Alpine ARM64 runtime)
 
 | Engine | Role in AXIOM |
 |---|---|
@@ -130,23 +130,39 @@ These are **finite numerical experiments**, not solutions to open Millennium/Cla
 
 ## How to Install & Enable Inside AI Models / Agents
 
-### 1. Build & Install (Alpine Linux ARM64)
-`install.sh` checks architecture/OS, installs Alpine dependencies (`cargo`, `g++`, `bullet-dev`, `ginac-dev`, `cln-dev`, `z3`, `nodejs`, etc.), downloads pinned ARM64 scientific engines (with SHA-256 verification), builds the Rust core, runs the tests, and installs the `axiom` skill to `~/.agents/skills/axiom` (and symlinks `~/.claude/skills/axiom`).
+### 1. Detect and install
 
-> Requires ~8 GB free disk space (Lean 4 alone is ~663 MB compressed).
+Run from a clean checkout. Previewing the plan makes no changes.
 
 ```bash
+bash install.sh --dry-run
 bash install.sh
 ```
 
-To build only the Rust core & existing system engines (Bullet, GiNaC, Z3) without downloading Lean/MuJoCo/RDKit/Cantera:
+| Host | Automatic choice |
+|---|---|
+| Alpine Linux ARM64, including Buddy | Full, original pinned ARM64 runtime |
+| Alpine Linux x86_64 | Core. Use `--docker` for a full Linux image |
+| Debian 12/13 or Ubuntu 24.04 on x86_64 or ARM64 | Full native Linux setup with a dedicated Python environment |
+| Windows via WSL2 | Run inside a supported Debian or Ubuntu installation |
+| Other Docker hosts on x86_64 or ARM64 | Explicit `bash install.sh --docker` |
+
+**Options** — `--core` skips optional runtime installation. It retains Bullet, GiNaC, Z3, numerical diagnostics and the Python research lab. The server still lists the same tools. Calls needing absent dependencies can fail or be inconclusive. `--full` requires a supported full backend and never silently selects core. `--docker` builds locally, without publishing an image. Combine any one option with `--dry-run`. Run `bash test-platform.sh` to check installer routing.
+
+Use a current stable Rust toolchain (at least 1.88) from [rustup](https://rustup.rs/) on Debian/Ubuntu, Python 3.11–3.13 and Node 18+. Run as your normal user with sudo available for system packages. Alpine uses its own Rust packages. Allow at least 8 GB for a full installation and more for Docker. The installer copies the checkout to `~/.buddy/work/AXIOM-Buddy`. To retry, run the same command from that directory. Avoid copying a populated runtime or target directory between architectures.
+
+The glibc backend uses architecture-specific Lean 4.37.1 archives checked against SHA-256 and pinned Python wheels for SymEngine, MuJoCo, Cantera and RDKit. Worker versions may differ from the Alpine table and are reported per result. Re-run Li audits after upgrading because their source hashes include the Lean launcher and FLINT integration.
+
+**Validation** — The Alpine ARM64 core and installed runtime were tested on device. Debian, Ubuntu, x86_64, WSL2 and Docker routes are experimental. Routing tests and wheel availability checks do not establish runtime compatibility.
+
+#### Docker with stdio
 
 ```bash
-cd core
-apk add cargo g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs
-cargo build --locked
-cargo test --locked
+bash install.sh --docker
+docker run --rm -i axiom:local
 ```
+
+The container starts the MCP server on stdin/stdout. For persistent evidence mount Docker volumes at `/opt/axiom/core/runs` and the required `/opt/axiom/core/audit/runs*` directories individually. For both architectures with a configured buildx builder, use `docker buildx build --platform linux/amd64,linux/arm64 --output type=oci,dest=axiom.tar .`. Cross-platform builds require suitable builders or emulation.
 
 ### 2. Connect via MCP (`stdio`)
 Add AXIOM to any MCP-capable agent client (Claude Desktop, Cursor, OpenCode, custom agent harness):
@@ -205,6 +221,10 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 - The `RLIMIT_AS` limit caps virtual address space, not physical RSS.
 
 ---
+
+## التثبيت التلقائي
+
+نفّذ `bash install.sh --dry-run` لعرض النظام والمعالج وخطة التثبيت دون تعديل الجهاز، ثم `bash install.sh` للتثبيت. يختار Alpine على ARM64 التثبيت الكامل، وعلى x86_64 النواة فقط. يستهدف المسار الكامل الجديد Debian وUbuntu على المعماريتين، ويعمل مستخدم Windows من داخل WSL2. يمكن اختيار `--core` للنواة أو `--full` للكامل أو `--docker` لبناء صورة محلية. المسارات الجديدة تجريبية، والاختبار الفعلي هنا كان على Alpine ARM64.
 
 ## الملخص بالعربية
 

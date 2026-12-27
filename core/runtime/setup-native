@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case "$1" in
+ amd64) name=lean-4.37.1-linux; digest=dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1 ;;
+ arm64) name=lean-4.37.1-linux_aarch64; digest=58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f ;;
+ *) exit 2 ;;
+esac
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+mkdir -p downloads
+archive=downloads/$name.tar.zst
+if ! echo "$digest  $archive" | sha256sum -c - 2>/dev/null;then
+ curl -fLsS --retry 3 "https://github.com/leanprover/lean4/releases/download/v4.37.1/$name.tar.zst" -o "$archive.part"
+ echo "$digest  $archive.part" | sha256sum -c -
+ mv "$archive.part" "$archive"
+fi
+tar --zstd -xf "$archive"
+ln -sfn "$name" lean-native
+./lean --version

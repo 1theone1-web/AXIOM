@@ -57,3 +57,9 @@ python3 audit/gevp_report.py
 ## Validation on Alpine ARM64
 
 A separate build using the locked dependencies and installed scientific runtime passed 17 Rust tests, 82 stress checks, 18 lab cases and 16 extended polynomial cases. The MCP smoke, proof and worker fault suites passed. The Li verifier rejected four altered samples. GEVP reproduced all nine archived reports and passed the synthetic mass and basis-change checks. A fresh runtime download was not tested.
+
+## Platform installer
+
+- Detect Linux distribution and 64-bit CPU before copying files. Added a read-only preview and explicit core, full and Docker choices.
+- Kept Alpine ARM64 workers. Added experimental Debian/Ubuntu workers using native Lean and an isolated Python environment. The Rust adapter records package versions for reproducibility.
+- Handle split Arb/FLINT headers and Bullet libraries with a double-precision suffix. Added Docker build instructions and installer routing tests.

@@ -17,14 +17,20 @@ fn main() {
         .unwrap()
         .success());
     println!("cargo:rustc-link-arg={dir}/engines.o");
-    for lib in [
-        "BulletDynamics",
-        "BulletCollision",
-        "LinearMath",
-        "ginac",
-        "cln",
-        "stdc++",
-    ] {
+    let double_libs = Command::new("g++")
+        .arg("-print-file-name=libBulletDynamics-float64.so")
+        .output()
+        .expect("g++");
+    let suffix =
+        if std::path::Path::new(String::from_utf8_lossy(&double_libs.stdout).trim()).is_file() {
+            "-float64"
+        } else {
+            ""
+        };
+    for lib in ["BulletDynamics", "BulletCollision", "LinearMath"] {
+        println!("cargo:rustc-link-arg=-l{lib}{suffix}");
+    }
+    for lib in ["ginac", "cln", "stdc++"] {
         println!("cargo:rustc-link-arg=-l{lib}");
     }
 }

@@ -31,3 +31,5 @@ core/audit/runs-*/
 core/identity.json
 core/identity.lean
 core/runtime/air.yaml
+core/runtime/.venv/
+core/runtime/lean-native

@@ -1,4 +1,8 @@
+#if __has_include(<flint/arb_poly.h>)
 #include <flint/arb_poly.h>
+#else
+#include <arb_poly.h>
+#endif
 #include <stdio.h>
 // c_k = [t^k] log(xi(1+t)); lambda_n = sum k binom(n,k)c_k
 int main(void) {

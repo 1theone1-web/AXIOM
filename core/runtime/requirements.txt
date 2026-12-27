@@ -1,0 +1,4 @@
+symengine==0.14.1
+mujoco==3.3.7
+cantera==3.2.0
+rdkit==2026.9.3

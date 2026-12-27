@@ -7,7 +7,7 @@ os.chdir(base)
 refs={int(n):D(v) for n,_,v in map(str.split,Path('table.txt').read_text().splitlines())}
 with tempfile.TemporaryDirectory() as tmp:
  exe=tmp+'/li'
- sp.run(['gcc','li.c','-lflint','-o',exe],check=True)
+ sp.run(['gcc','li.c',*([] if Path('/usr/include/flint/arb_poly.h').exists() else ['-lflint-arb']),'-lflint','-o',exe],check=True)
  lines=sp.check_output([exe],text=True).splitlines()
  rows=[]; proof=[]
  for i,line in enumerate(lines,1):

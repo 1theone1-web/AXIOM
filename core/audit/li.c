@@ -1,4 +1,8 @@
+#if __has_include(<flint/arb_poly.h>)
 #include <flint/arb_poly.h>
+#else
+#include <arb_poly.h>
+#endif
 #include <stdio.h>
 // n [z^n] log(2 xi(1/(1-z))). Higher powers cannot affect n.
 int main(void){

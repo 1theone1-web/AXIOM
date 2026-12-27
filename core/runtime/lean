@@ -1,5 +1,6 @@
 #!/bin/sh
 base=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+if [ -x "$base/lean-native/bin/lean" ]; then exec "$base/lean-native/bin/lean" "$@"; fi
 l=$base/usr/lib/aarch64-linux-gnu
 export LEAN_SYSROOT=$base/lean-4.37.1-linux_aarch64
 export LEAN_PATH=$LEAN_SYSROOT/lib/lean

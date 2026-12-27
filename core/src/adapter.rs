@@ -75,15 +75,32 @@ pub fn run(name: &str, n: u32) -> Value {
     let mb = if name == "lean" { 4096 } else { 1024 };
     let start = Instant::now();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("runtime");
-    let out = Command::new(cmd[0])
-        .args(&cmd[1..])
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let native = name != "lean" && root.join(".venv/bin/python").is_file();
+    let mut process = if native {
+        let mut p = Command::new("./.venv/bin/python");
+        p.args(["-I", "native.py", name, &arg])
+            .env("OPENBLAS_NUM_THREADS", "1")
+            .env("OMP_NUM_THREADS", "1")
+            .env("MKL_NUM_THREADS", "1");
+        p
+    } else {
+        let mut p = Command::new(cmd[0]);
+        p.args(&cmd[1..]);
+        p
+    };
+    let Ok(out) = process.current_dir(root).output() else {
+        return json!({"status":"INVALID_RUN","reason":"worker unavailable"});
+    };
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let (version, body) = if native {
+        stdout.split_once('\n').unwrap_or(("unknown", ""))
+    } else {
+        (version, stdout.as_ref())
+    };
     let result = out
         .status
         .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .then(|| body.trim().to_string())
         .and_then(|s| match name {
             "lean" if s.is_empty() => Some(json!(true)),
             "symengine" if !s.is_empty() => Some(json!(s)),
