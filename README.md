@@ -4,7 +4,9 @@
 >
 > **الهدف:** تعزيز قدرة نماذج الذكاء الاصطناعي والوكلاء (AI Agents) على التفكير المنطقي، والتحقق العلمي بالبرهان والتجربة بدل التخمين، والاعتراف بحدود الأدلة عند تعذّر الحسم.
 
-Created by **THE ONE**.
+Created by **THE ONE** with development assistance from **ChatGPT (OpenAI)** and **Gemini (Google)**.
+
+أنشأ **THE ONE** مشروع AXIOM بمساعدة **ChatGPT (OpenAI)** و**Gemini (Google)** في التطوير.
 
 > **Note:** The optional Android monitoring app is intentionally **not** included in this repository. It is a secondary viewer only. AXIOM's core value lives here: the Rust orchestrator, isolated scientific engines, MCP server, proof certificates, and agent skill.
 
