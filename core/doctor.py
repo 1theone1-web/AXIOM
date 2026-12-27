@@ -26,17 +26,20 @@ LABEL = {"OK":"يعمل", "MISSING":"ناقص", "FAILED":"فشل", "TIMEOUT":"ا
 def prerequisites(root, engine):
     rt = root/'runtime'
     files = []
+    bundled = platform.machine().lower() in ('aarch64','arm64') and Path('/etc/alpine-release').exists()
     if engine == 'z3' and not shutil.which('z3'):
         return ['z3']
     if engine == 'lean':
         files = ['lean', 'Check.lean']
-        if not (rt/'lean-native/bin/lean').is_file():
+        if not bundled or (rt/'lean-native/bin/lean').is_file():
+            files.append('lean-native/bin/lean')
+        else:
             files += ['lean-4.37.1-linux_aarch64/bin/lean',
                       'usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1']
     elif engine not in ('bullet', 'ginac', 'z3'):
         if (rt/'.venv/bin/python').is_file():
             files = ['native.py']
-        elif (rt/'.venv').exists() or not (rt/'worker').exists() and not (rt/'atom').exists() and not Path('/etc/alpine-release').exists():
+        elif not bundled or (rt/'.venv').exists():
             files = ['.venv/bin/python']
         else:
             files = ['run', 'atom' if engine == 'rdkit' else 'worker',
@@ -123,7 +126,8 @@ def main():
         status,detail=probe(ROOT,name)
         rows.append(dict(engine=name,status=status,detail=detail,ms=round((time.monotonic()-start)*1000)))
     count=sum(r['status']=='OK' for r in rows)
-    info=dict(cpu=platform.machine(),system=platform.system(),passed=count,total=len(rows),checks=rows)
+    exit_code = 0 if count == len(rows) else 1
+    info=dict(exit_code=exit_code,cpu=platform.machine(),system=platform.system(),passed=count,total=len(rows),checks=rows)
     hints=[]
     for r in rows:
         if r['status']=='BLOCKED':
@@ -144,9 +148,10 @@ def main():
         print(f"AXIOM · {info['system']} {info['cpu']} · {count}/{len(rows)}")
         for r in rows:
             print(f"{r['engine']:10} {r['status']:13} {LABEL[r['status']]}  {r['ms']} ms  {r['detail']}")
+        print(f"exit_code={exit_code}")
         for hint in info['suggestions']:
             print(hint)
-    return int(count!=len(rows))
+    return exit_code
 
 
 if __name__=='__main__':

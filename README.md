@@ -177,6 +177,17 @@ The doctor runs small, fixed worker probes with time and memory limits. It works
 | TIMEOUT | The process exceeded its time budget |
 | WRONG_RESULT | The worker returned success but the example check failed |
 
+Both text and JSON reports include `exit_code`. In a shell pipeline, the default status usually belongs to the final command. In Bash use `set -o pipefail` before piping to `tee`, or capture the doctor status directly as below.
+
+```sh
+rc=0
+axiom doctor --json > doctor.json || rc=$?
+printf 'doctor exit code = %s\n' "$rc"
+exit "$rc"
+```
+
+إذا مرّرت التقرير عبر `tee` أو `jq` فقد يظهر كود آخر أمر في السلسلة. اقرأ `exit_code` من التقرير أو احفظ كود الفحص مباشرة كما في المثال.
+
 For an existing installation, rebuild the core after updating for detailed worker diagnostics. Use `python3 core/doctor.py` if an older local helper is still installed. In Docker, use `docker run --rm --entrypoint python3 axiom:local /opt/axiom/core/doctor.py`.
 
 لفحص المحركات استخدم `axiom doctor`. لفحص محرك واحد استخدم `axiom doctor --engine symengine`. إذا ظهر MISSING راجع اسم المتطلب المفقود واقتراح التثبيت. عند استخدام نسخة النواة فقط يكفي `axiom doctor --core`. لا يغيّر الفحص إعدادات الجهاز.
