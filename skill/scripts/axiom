@@ -1,6 +1,7 @@
 #!/bin/sh
 cd "$HOME/.buddy/work/AXIOM-Buddy/core" || exit 1
 case "$1" in
+ doctor) shift; exec python3 doctor.py "$@";;
  path) pwd;;
  start) if ! curl -fsS http://127.0.0.1:38472/health 2>/dev/null; then
  node -e 'require("node:child_process").spawn(process.execPath,["mcp-http.mjs"],{detached:true,stdio:"ignore"}).unref()'

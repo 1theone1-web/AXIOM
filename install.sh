@@ -70,12 +70,15 @@ if [[ $backend != *-core ]]; then
  node proof-test.mjs
 fi
 node lab-test.mjs
+python3 test_doctor.py
 python3 audit/test_poly.py
 python3 audit/test_gevp.py
 if [[ ${AXIOM_IMAGE_BUILD:-0} == 1 ]];then exit;fi
 mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills"
 if [[ ! -e "$skill" ]]; then cp -R "$dest/skill" "$skill"; touch "$skill/.axiom-buddy-v1";fi
 chmod +x "$skill/scripts/axiom"
+mkdir -p "$HOME/.local/bin"
+if [[ ! -e "$HOME/.local/bin/axiom" && ! -L "$HOME/.local/bin/axiom" ]];then ln -s "$dest/skill/scripts/axiom" "$HOME/.local/bin/axiom";fi
 if [[ ! -e "$HOME/.claude/skills/axiom" && ! -L "$HOME/.claude/skills/axiom" ]];then ln -s "$skill" "$HOME/.claude/skills/axiom";fi
 "$skill/scripts/axiom" list
 echo "Ready. MCP http://127.0.0.1:38472/mcp"

@@ -117,6 +117,11 @@ pub fn run(name: &str, n: u32) -> Value {
     };
     use std::os::unix::process::ExitStatusExt;
     let v = json!({"native_exit":out.status.code(),"native_signal":out.status.signal(),"engine":name,"version":version,"input":n,"status":status,"value":result,"source_type":source,"scope":scope,"unit":unit,"uncertainty":if source=="numerical_simulation"{"unknown"}else{"not_assessed"},"elapsed_ms":start.elapsed().as_millis() as u64,"address_space_mib":mb,"timeout_s":if name=="lean"{35}else{12},"empirical_validation":false});
+    let mut v = v;
+    if status != "OK" && std::env::var_os("AXIOM_DOCTOR").is_some() {
+        v["diagnostic"] = json!(String::from_utf8_lossy(&out.stderr)
+            .chars().rev().take(2048).collect::<String>().chars().rev().collect::<String>());
+    }
     v
 }
 #[cfg(test)]

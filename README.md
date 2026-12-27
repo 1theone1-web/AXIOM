@@ -155,6 +155,32 @@ The glibc backend uses architecture-specific Lean 4.37.1 archives checked agains
 
 **Validation** — The Alpine ARM64 core and installed runtime were tested on device. Debian, Ubuntu, x86_64, WSL2 and Docker routes are experimental. Routing tests and wheel availability checks do not establish runtime compatibility.
 
+#### Check the installation
+
+Run the following from the checkout or use the installed shortcut when `~/.local/bin` is on PATH.
+
+```bash
+python3 core/doctor.py
+axiom doctor
+axiom doctor --core
+axiom doctor --engine symengine --json
+```
+
+The doctor runs small, fixed worker probes with time and memory limits. It works without the MCP listener. It does not install anything. Exit code 0 means all selected probes passed, 1 indicates a diagnostic finding and 2 means invalid arguments. The scope is the eight worker engines. Core mode checks Bullet, GiNaC and Z3 only. The CPU, OS, versions when available and elapsed milliseconds appear in the report.
+
+| Status | Interpretation |
+|---|---|
+| OK | The worker passed its example |
+| MISSING | A required file, executable, Python module or shared library was identified as missing |
+| BLOCKED | The core binary or prlimit is unavailable |
+| FAILED | The process failed without a confirmed missing dependency |
+| TIMEOUT | The process exceeded its time budget |
+| WRONG_RESULT | The worker returned success but the example check failed |
+
+For an existing installation, rebuild the core after updating for detailed worker diagnostics. Use `python3 core/doctor.py` if an older local helper is still installed. In Docker, use `docker run --rm --entrypoint python3 axiom:local /opt/axiom/core/doctor.py`.
+
+لفحص المحركات استخدم `axiom doctor`. لفحص محرك واحد استخدم `axiom doctor --engine symengine`. إذا ظهر MISSING راجع اسم المتطلب المفقود واقتراح التثبيت. عند استخدام نسخة النواة فقط يكفي `axiom doctor --core`. لا يغيّر الفحص إعدادات الجهاز.
+
 #### Docker with stdio
 
 ```bash

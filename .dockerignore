@@ -6,6 +6,8 @@ core/**
 !core/Cargo.toml
 !core/Cargo.lock
 !core/build.rs
+!core/doctor.py
+!core/test_doctor.py
 !core/engines.cpp
 !core/*.mjs
 !core/src/

@@ -27,3 +27,5 @@ The extended prove_identity fallback supports bounded integer expansion with exp
 Pass the serialized evidence field to replay_run as certificate. Pass complete serialized lab reports to replay_lab as certificate. MATCH only establishes reproducibility.
 Use audit_li for indices 1–100 and verify_li with query set to the audit directory basename. Lean checks the lower-bound integer components only.
 Use su2_lattice or su2_signal for finite periodic SU(2) measurements. Supply space, time, beta, seed, warmup, samples, stride and hot. Pass the su2_signal raw_sha256 to su2_gevp as query. Report finite-volume limits and preserve INCONCLUSIVE.
+
+For local engine diagnostics run the helper with doctor, doctor --core, or doctor --engine symengine --json. This probes workers without the HTTP service. Exit 1 means findings. Report missing dependencies separately from unclassified failures. Do not install packages automatically during diagnosis.

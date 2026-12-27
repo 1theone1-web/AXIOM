@@ -63,3 +63,7 @@ A separate build using the locked dependencies and installed scientific runtime 
 - Detect Linux distribution and 64-bit CPU before copying files. Added a read-only preview and explicit core, full and Docker choices.
 - Kept Alpine ARM64 workers. Added experimental Debian/Ubuntu workers using native Lean and an isolated Python environment. The Rust adapter records package versions for reproducibility.
 - Handle split Arb/FLINT headers and Bullet libraries with a double-precision suffix. Added Docker build instructions and installer routing tests.
+
+## Worker diagnostics
+
+Added `axiom doctor` with eight local engine probes, individual and core-only checks, Arabic status labels, JSON output and suggested next steps. The installer adds a shortcut under ~/.local/bin when the name is free. Existing commands are preserved. Diagnostic tests exercise missing components, invalid results, worker failures and timeouts.
