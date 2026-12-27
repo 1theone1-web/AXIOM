@@ -1,3 +1,4 @@
+mod evidence;
 mod isolation;
 mod proof;
 use isolation::{IsolatedEngineWorker, Local};
@@ -25,6 +26,9 @@ input!(Id,run_id:usize);
 input!(Chem,total_mol:f64,k_eq:f64);
 input!(Math,left:Vec<i32>,right:Vec<i32>);
 input!(Test,run_id:usize,predictions:[f64;2],tolerance:f64,sigma:Option<f64>,prior_h1:Option<f64>);
+input!(Claims,identities:Vec<String>);
+input!(Gauge,space:u32,time:u32,beta:f64,seed:u32,warmup:u32,samples:u32,stride:u32,hot:bool);
+input!(Series,steps:Vec<f64>,values:Vec<f64>,errors:Option<Vec<f64>>,tolerance:f64,target:Option<f64>);
 input!(Question,query:String);
 input!(Replay,certificate:String);
 input!(Engine,engine:String,n:u32);
@@ -63,6 +67,7 @@ impl Lab {
         v["source_type"] = json!("numerical_simulation");
         v["uncertainty"] = json!({"status":"unknown"});
         v["validation"] = json!("not_empirically_tested");
+        v=evidence::record(&self.dir, v);
         d.runs.push(v.clone());
         v.to_string()
     }
@@ -70,13 +75,100 @@ impl Lab {
         self.data.lock().unwrap().runs.get(i).cloned()
     }
 }
+fn audit_script(script: &str, args: &[&str]) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("audit").join(script);
+    match std::process::Command::new("python3").arg(path).args(args).output() {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
+        _ => json!({"status":"INVALID_RUN","reason":"تعذر تشغيل التدقيق أو التحقق من الشهادة"}).to_string()
+    }
+}
 #[tool_router]
 impl Lab {
+    #[tool(description = "Periodic Wilson SU(2) pilot in 3+1 Euclidean dimensions. space 4 or 6, time 8 or 12, beta 0..3, seed u32, warmup 0..400, samples 32..256 multiple of 8, stride 1..4, hot boolean. Exploratory correlators only.")]
+    fn su2_lattice(&self, Parameters(p): Parameters<Gauge>) -> String {
+        let input=json!({"space":p.space,"time":p.time,"beta":p.beta,"seed":p.seed,"warmup":p.warmup,
+                         "samples":p.samples,"stride":p.stride,"hot":p.hot}).to_string();
+        audit_script("su2.py",&[&input])
+    }
+    #[tool(description = "Paired SU(2) signal study: unsmeared vs four spatial APE steps on identical configurations, autocorrelation and plateau diagnostics. Same inputs as su2_lattice.")]
+    fn su2_signal(&self, Parameters(p): Parameters<Gauge>) -> String {
+        let input=json!({"space":p.space,"time":p.time,"beta":p.beta,"seed":p.seed,"warmup":p.warmup,
+                         "samples":p.samples,"stride":p.stride,"hot":p.hot}).to_string();
+        audit_script("su2_signal.py",&[&input])
+    }
+    #[tool(description = "Two-operator SU(2) GEVP with block jackknife. query is a local su2_signal raw_sha256 or followup. No continuum claim.")]
+    fn su2_gevp(&self, Parameters(p): Parameters<Question>) -> String {
+        if p.query!="followup" && (p.query.len()!=64 || !p.query.bytes().all(|c|c.is_ascii_hexdigit())) {return err();}
+        audit_script("gevp.py",&[&p.query])
+    }
+    #[tool(description = "Repeat su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
+    fn replay_lab(&self, Parameters(p): Parameters<Replay>) -> String {
+        if p.certificate.len()>512000 {return err();}
+        let Ok(old)=serde_json::from_str::<Value>(&p.certificate) else {return err()};
+        let request=&old["replay"];
+        if request["schema"]!="axiom.lab.v1" {return err();}
+        let args=request["arguments"].clone();
+        let output=match request["tool"].as_str(){
+            Some("su2_gevp")=>{
+                let Ok(x)=serde_json::from_value::<Question>(args) else {return err()};
+                self.su2_gevp(Parameters(x))
+            }
+            Some("su2_signal")=>{
+                let Ok(x)=serde_json::from_value::<Gauge>(args) else {return err()};
+                self.su2_signal(Parameters(x))
+            }
+            Some("su2_lattice")=>{
+                let Ok(x)=serde_json::from_value::<Gauge>(args) else {return err()};
+                self.su2_lattice(Parameters(x))
+            }
+            Some("audit_identities")=>{
+                let Ok(x)=serde_json::from_value::<Claims>(args) else {return err()};
+                self.audit_identities(Parameters(x))
+            }
+            Some("analyze_convergence")=>{
+                let Ok(x)=serde_json::from_value::<Series>(args) else {return err()};
+                self.analyze_convergence(Parameters(x))
+            }
+            _=>return err()
+        };
+        let Ok(actual)=serde_json::from_str::<Value>(&output) else {return err()};
+        if actual["replay"].is_null(){return err();}
+        let same=evidence::equivalent(&old,&actual);
+        json!({"status":if same{"MATCH"}else{"MISMATCH"},"matches":same,"scope":"recomputed report only"}).to_string()
+    }
+    #[tool(description = "Check 1..24 explicit integer polynomial equalities in x,y,z,t by exact expansion. Cross-check counterexamples by direct substitution. No Lean or paper-wide verdict.")]
+    fn audit_identities(&self, Parameters(p): Parameters<Claims>) -> String {
+        if !(1..=24).contains(&p.identities.len()) || p.identities.iter().any(|q|q.len()>256) {return err();}
+        let input=json!({"identities":p.identities}).to_string();
+        audit_script("lab.py", &["audit_identities",&input])
+    }
+    #[tool(description = "Diagnose finite refinement trends. Supply 4..128 positive strictly decreasing step sizes, values, absolute tolerance, optional absolute error bounds and optional target. Never proves a limit.")]
+    fn analyze_convergence(&self, Parameters(p): Parameters<Series>) -> String {
+        if !(4..=128).contains(&p.steps.len()) || p.values.len()!=p.steps.len() ||
+           p.errors.as_ref().is_some_and(|e|e.len()!=p.steps.len()) {return err();}
+        let input=json!({"steps":p.steps,"values":p.values,"errors":p.errors,"tolerance":p.tolerance,"target":p.target}).to_string();
+        audit_script("lab.py", &["analyze_convergence",&input])
+    }
+    #[tool(description = "Independently verify Li intervals and Lean. query is the 64 digit hex audit run ID")]
+    fn verify_li(&self, Parameters(p): Parameters<Question>) -> String {
+        if p.query.len() != 64 || !p.query.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return json!({"status":"INVALID_ID"}).to_string();
+        }
+        audit_script("verify.py", &[&p.query])
+    }
+    #[tool(description = "Compute Li 1..100 with Arb and compare Maslanka")]
+    fn audit_li(&self) -> String {
+        audit_script("run.py", &[])
+    }
     #[tool(
-        description = "Prove or refute a polynomial identity over integers, degree <=8. Example: Prove (x+1)^2=x^2+2x+1. Arabic supported."
+        description = "Prove or refute a polynomial identity over integers, degree <=32, up to 4 variables, extended mode uses exact expansion. Example: Prove (x+1)^2=x^2+2x+1. Arabic supported."
     )]
     fn prove_identity(&self, Parameters(p): Parameters<Question>) -> String {
-        proof::solve(&self.dir, &p.query).to_string()
+        let result = proof::solve(&self.dir, &p.query);
+        if result["status"] == "UNSUPPORTED" && p.query.len() <= 256 && !p.query.contains('\0') {
+            return audit_script("poly.py", &[&p.query]);
+        }
+        result.to_string()
     }
     #[tool(
         description = "Recheck the complete JSON certificate from prove_identity as a string. Never executes supplied code."
@@ -88,6 +180,11 @@ impl Lab {
         let Some(q) = v["input"].as_str() else {
             return err();
         };
+        if v["schema"]=="axiom.expansion.v1" && q.len()<=256 && !q.contains('\0') {
+            let actual:Value=serde_json::from_str(&self.prove_identity(Parameters(Question{query:q.into()}))).unwrap_or(Value::Null);
+            let same=actual==v;
+            return json!({"verified":same,"status":if same{"VERIFIED"}else if actual["status"]=="INVALID_RUN"{"INCONCLUSIVE"}else{"REJECTED"},"method":"integer expansion","lean":false}).to_string();
+        }
         let actual = proof::solve(&self.dir, q);
         let verified = actual == v && actual["schema"] == "axiom.identity.v1";
         json!({"verified":verified,"status":if verified{"VERIFIED"}else if actual["status"]=="INCONCLUSIVE"{"INCONCLUSIVE"}else{"REJECTED"}}).to_string()
@@ -96,12 +193,17 @@ impl Lab {
         description = "Isolated engine: symengine n=1..40 expand (x+1)^n, mujoco n=1..10000 ms fall, cantera n=300..3000 K air density, rdkit n=1..118 atomic weight, lean n=0 proof n+0=n"
     )]
     fn scientific_engine(&self, Parameters(p): Parameters<Engine>) -> String {
+        if !matches!(p.engine.as_str(),"lean"|"rdkit"|"symengine"|"cantera"|"mujoco"){return err()}
         let v = Local(&self.dir).request(json!({"engine":p.engine,"n":p.n}));
         if v["status"] == "OK" && v["source_type"] == "numerical_simulation" {
             self.save(v)
         } else {
-            v.to_string()
+            evidence::record(&self.dir, v).to_string()
         }
+    }
+    #[tool(description = "Recompute a saved evidence object from scientific_engine, equilibrium or run_experiment. Pass evidence as a JSON string. MATCH means reproducible only.")]
+    fn replay_run(&self, Parameters(p): Parameters<Replay>) -> String {
+        evidence::replay(self,&p.certificate).map(|v|v.to_string()).unwrap_or_else(err)
     }
     #[tool(description = "Create free fall world in vacuum, gravity 0 to 100 m/s²")]
     fn create_world(&self, Parameters(p): Parameters<World>) -> String {

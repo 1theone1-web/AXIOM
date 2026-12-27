@@ -99,7 +99,7 @@ pub fn run(name: &str, n: u32) -> Value {
         "INVALID_RUN"
     };
     use std::os::unix::process::ExitStatusExt;
-    let v = json!({"native_exit":out.status.code(),"native_signal":out.status.signal(),"engine":name,"version":version,"input":n,"status":status,"value":result,"source_type":source,"scope":scope,"unit":unit,"uncertainty":if source=="numerical_simulation"{"unknown"}else{"not_assessed"},"elapsed_ms":start.elapsed().as_millis() as u64,"address_space_mib":mb,"timeout_s":12,"empirical_validation":false});
+    let v = json!({"native_exit":out.status.code(),"native_signal":out.status.signal(),"engine":name,"version":version,"input":n,"status":status,"value":result,"source_type":source,"scope":scope,"unit":unit,"uncertainty":if source=="numerical_simulation"{"unknown"}else{"not_assessed"},"elapsed_ms":start.elapsed().as_millis() as u64,"address_space_mib":mb,"timeout_s":if name=="lean"{35}else{12},"empirical_validation":false});
     v
 }
 #[cfg(test)]

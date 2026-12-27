@@ -13,8 +13,8 @@ if [[ "$src" != "$dest" ]]; then
  exec bash "$dest/install.sh"
 fi
 if [[ -e "$skill" && ! -f "$skill/.axiom-buddy-v1" ]];then echo 'Existing AXIOM skill preserved. Review it before installing.';exit 1;fi
-if ! apk info -e cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc >/dev/null;then
- apk add cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc
+if ! apk info -e cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc python3 py3-numpy flint-dev >/dev/null;then
+ apk add cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc python3 py3-numpy flint-dev
 fi
 cd core
 cargo build --locked -j 3
@@ -22,6 +22,9 @@ cargo test --locked -j 3
 (cd runtime && bash setup)
 node smoke.mjs
 node proof-test.mjs
+node lab-test.mjs
+python3 audit/test_poly.py
+python3 audit/test_gevp.py
 mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills"
 if [[ ! -e "$skill" ]]; then cp -R "$dest/skill" "$skill"; touch "$skill/.axiom-buddy-v1";fi
 chmod +x "$skill/scripts/axiom"

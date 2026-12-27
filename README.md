@@ -10,6 +10,12 @@ Created by **THE ONE**.
 
 ---
 
+## Research update · 19 MCP tools
+
+AXIOM now checks batches of equations, replays saved results across sessions, audits finite Li coefficients and studies SU(2) signals on periodic Euclidean lattices. See the [change log and reproduction commands](CHANGELOG.md) or [الدليل العربي للتحديث](docs/RESEARCH-AR.md).
+
+The finite Li audit reproduced all 16 overlapping table entries. The nine SU(2) chains yielded no qualifying mass plateau. Neither experiment settles the associated open problem.
+
 ## Why AXIOM?
 
 Language models are strong at proposing ideas, yet unreliable when forced to do symbolic algebra, formal proofs, physics simulation, or uncertainty tracking purely in token space. AXIOM gives any MCP-compatible model or agent a **local, isolated scientific sandbox** with structured evidence tracking so it can:
@@ -25,7 +31,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 ## Architecture
 
 - **Orchestrator (`core/src/`):** Rust library (`axiom-core`) implementing the state machine, append-only local evidence ledger, resource guard, Bayesian hypothesis update, and `rmcp` MCP server (`stdio` and local HTTP wrapper `core/mcp-http.mjs`).
-- **Isolated Engine Workers (`core/src/isolation.rs`, `core/engines.cpp`, `core/runtime/`):** Every engine executes in a separate subprocess communicating via compact JSON with strict timeouts (12s default; Z3 5s external / 3s internal) and `RLIMIT_AS` limits (4096 MiB for Lean 4, 1024 MiB for others). A crash (`SIGSEGV`) or timeout (`SIGKILL`) logs `INVALID_RUN` without crashing the MCP server or corrupting the ledger.
+- **Isolated Engine Workers (`core/src/isolation.rs`, `core/engines.cpp`, `core/runtime/`):** Each of the eight original workers executes in a separate subprocess communicating via compact JSON with strict timeouts (12s default, 35s for Lean, Z3 5s external / 3s internal) and `RLIMIT_AS` limits (4096 MiB for Lean 4, 1024 MiB for others). A crash (`SIGSEGV`) or timeout (`SIGKILL`) logs `INVALID_RUN` without crashing the MCP server or corrupting the ledger.
 - **Portable Agent Skill (`skill/`):** Reusable `SKILL.md` + helper script (`skill/scripts/axiom`) so agents know how to invoke AXIOM, interpret uncertainty, and start the local listener on demand.
 - **On-Demand Lifecycle:** `core/mcp-http.mjs` listens on `http://127.0.0.1:38472/mcp` and automatically closes each idle Rust session after **60 seconds** (pings do not extend the lease) to save battery and memory. Saved evidence remains on disk.
 
@@ -44,7 +50,7 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 
 ---
 
-## MCP Tools (10)
+## MCP Tools (19)
 
 | Tool | Purpose |
 |---|---|
@@ -54,16 +60,25 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 | `equilibrium` | Ideal closed 1:1 `A <-> B` chemical equilibrium given external `k_eq` and `total_mol` |
 | `verify_equation` | Check integer polynomial identity (degree 0–8) via GiNaC + Z3 |
 | `scientific_engine` | Call isolated `symengine`, `lean`, `mujoco`, `cantera`, or `rdkit` worker |
-| `prove_identity` | Bilingual (Arabic/English) integer polynomial identity prover/refuter (degree ≤ 8, single variable `x`/`س`) with Lean 4 certificate |
-| `replay_certificate` | Independently re-verify a JSON proof certificate and reject tampering |
+| `prove_identity` | Lean path for one integer variable through degree 8. Exact expansion fallback for up to four variables through degree 32 |
+| `replay_certificate` | Recompute a proof or expansion certificate and compare its contents |
 | `test_hypothesis` | Compare two predictions against a run (Gaussian Bayesian update with `sigma`, `prior_h1`, `tolerance`; prevents duplicate evidence weighting) |
 | `save_discovery` | Persist a candidate discovery locally (never claims universal proof) |
+| `replay_run` | Recompute a saved evidence object in fresh session state |
+| `audit_identities` | Check up to 24 polynomial equations and test counterexamples by substitution |
+| `analyze_convergence` | Check finite refinement trends, uncertainty bounds and target agreement |
+| `replay_lab` | Repeat a lab report and compare its contents |
+| `audit_li` | Compute 100 Li intervals at 384 bits and compare 16 published entries |
+| `verify_li` | Cross-check at 512 bits using a second formula and recheck the Lean file |
+| `su2_lattice` | Simulate periodic Wilson SU(2) in three spatial dimensions and Euclidean time |
+| `su2_signal` | Compare raw and spatially smoothed operators on identical configurations |
+| `su2_gevp` | Analyze two-operator correlation matrices and check candidate mass plateaus |
 
 ---
 
-## Tests & Benchmarks Verified
+## Initial release tests and benchmarks · d1f0acb
 
-All raw outputs live under [`experiments/results/`](experiments/results/).
+The archived initial results live under [`experiments/results/`](experiments/results/).
 
 ### 1. Rust Core & Spec Suite (`experiments/results/TESTS.txt`)
 - **16 / 16 passing** (`12` state-machine & evidence-ledger spec tests in `core/tests/spec.rs`: `accept`, `crash`, `duplicate`, `invalid_units`, `leak`, `ledger`, `malformed`, `mismatch`, `missing`, `revision_limit`, `revision_success`, `tie`; plus `4` unit tests: `adapter::tests::bayes`, `adapter::tests::guard`, `proof::tests::bilingual`, `proof::tests::reject`).
@@ -180,7 +195,8 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 ## Limitations & Security Notes
 
 - The local HTTP server has **no API key** — keep it bound strictly to `127.0.0.1`.
-- `prove_identity` currently handles **single-variable integer polynomial identities up to degree 8** (`x` or `س`).
+- Extended polynomial checks use exact integer arithmetic with operation limits. These checks have no Lean certificate.
+- The research tools run local Python and compiled helpers outside the original Rust worker memory guard. Use trusted local inputs. Large lattice runs can consume significant CPU and storage.
 - `equilibrium` models an ideal 1:1 closed reaction using an externally supplied `k_eq`; it does not compute `k_eq` from molecular structure.
 - `test_hypothesis` assumes a Gaussian measurement error (`sigma` supplied by the caller) across two hypotheses.
 - Simulations are conditional on their stated assumptions (e.g. vacuum, constant gravity) and are **never** empirical observations.
@@ -190,8 +206,8 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 
 ## الملخص بالعربية
 
-**AXIOM** هو مختبر علمي محلي صُمّم أساساً **لتعزيز قدرات نماذج الذكاء الاصطناعي والوكلاء (AI Agents)** على التفكير المنطقي والتحقق العلمي بدل التخمين. تطبيق الهاتف اختياري وثانوي، ولذلك **لم يُرفع هنا**؛ جوهر المشروع هو نواة Rust وخادم MCP بعشر أدوات و8 محركات علمية معزولة: **Bullet وGiNaC وZ3 وSymEngine وLean 4 وMuJoCo وRDKit وCantera**.
+طوّر THE ONE نواة AXIOM من ١٠ إلى ١٩ أداة MCP. تشمل الإضافات فحص المعادلات على دفعات، وإعادة الحساب، وتحليل التقارب، وتدقيق معاملات لي، ومحاكاة شبكات SU(2). بقي تطبيق أندرويد منفصلاً عن المستودع.
 
-- **الاختبارات المنفّذة:** نجاح `16/16` اختبار Rust، اختبار جميع أدوات MCP العشر، إثبات متطابقة عربية (`PROVED`) ونقض ادعاء إنجليزي (`REFUTED` عند `x=1`) عبر Lean 4 وGiNaC وZ3 مع رفض الشهادة المعدّلة، واختبار عزل الأعطال (`SIGSEGV` والمهلة الزمنية) كـ `INVALID_RUN` دون إسقاط الخادم، إضافة إلى قياس الأداء الفعلي على ARM64 (`experiments/results/benchmark.csv`).
-- **التجارب البحثية المحدودة:** التحقق العددي من `649` صفراً لدالة زيتا على الخط الحرج حتى ارتفاع `1000` عبر FLINT، واختبار نموذج Kogut–Susskind SU(2) لبلاكت واحد وبلاكتين مترابطين (`experiments/yang-mills-ladder/ym_ladder.mjs`). هذه نتائج محدودة لا تحل فرضية ريمان أو مسألة يانغ–ميلز الأصلية.
-- **التفعيل داخل النماذج والوكلاء:** عبر `install.sh` ثم ربطه كخادم MCP (`stdio` أو `http://127.0.0.1:38472/mcp` بإطفاء تلقائي بعد 60 ثانية خمول) أو عبر مهارة `skill/SKILL.md` كما هو موضّح في [docs/AGENT-BRIEF-AR.md](docs/AGENT-BRIEF-AR.md).
+طابقت الحسابات ١٦ قيمة مشتركة مع جدول ماسلانكا. أثبت Lean إيجابية بسط ومقام الحدود الدنيا فقط. وفي تسع سلاسل محاكاة لم تظهر كتلة مستقرة تستوفي شروط الفحص. لا تحسم هذه النتائج فرضية ريمان أو فجوة الكتلة.
+
+راجع [تفاصيل الأدوات وأمثلة الاستخدام](docs/RESEARCH-AR.md) و[تعليمات التثبيت](docs/AGENT-BRIEF-AR.md).

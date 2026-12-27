@@ -19,12 +19,13 @@ impl IsolatedEngineWorker for Local<'_> {
         } else {
             1024
         };
-        let mut v = measure(&input, mb, 12000)
+        let timeout=if name=="lean" || name=="lean_identity" { 35000 } else { 12000 };
+        let mut v = measure(&input, mb, timeout)
             .unwrap_or_else(|e| json!({"status":"INVALID_RUN","reason":e.to_string()}));
         v["engine"] = json!(name);
         v["request"] = input;
         v["address_space_mib"] = json!(mb);
-        v["timeout_ms"] = json!(12000);
+        v["timeout_ms"] = json!(timeout);
         let line = format!("{v}\n");
         if OpenOptions::new()
             .create(true)

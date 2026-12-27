@@ -26,3 +26,8 @@ core/runtime/cache/
 .env
 *.pem
 *.key
+__pycache__/
+core/audit/runs-*/
+core/identity.json
+core/identity.lean
+core/runtime/air.yaml
