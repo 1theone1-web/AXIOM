@@ -11,7 +11,7 @@ async function call(name,args){let r=await rpc('tools/call',{name,arguments:args
 try{
 await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});
 send('notifications/initialized',{},false);
-let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,21);
+let list=(await rpc('tools/list',{})).tools;console.log(list.map(t=>t.name));assert.equal(list.length,28);
 let {world_id}=await call('create_world',{gravity_m_s2:9.81});
 for(let i=0;i<6;i++){
  await call("run_experiment",{world_id,time_s:1});

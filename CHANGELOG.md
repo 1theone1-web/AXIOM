@@ -1,3 +1,11 @@
+## Research diagnostics · 28 MCP tools
+
+Added live health probes, finite sensitivity and robustness scans, plot data export and agent troubleshooting guidance.
+
+## Units and certified tables · 24 MCP tools
+
+Added quantity, check_dimensions and leancert_check with replay, pinned ucon, a bundled LeanCert table checker and optional full tactics. See README for proof scope.
+
 # Research update
 
 Compared with the [initial release](https://github.com/1theone1-web/AXIOM/commit/d1f0acbc6faafc09d003b159db6669ceb85d33b8), the core exposes 19 MCP tools, up from 10. The Android application remains separate. [تفاصيل التحديث بالعربية](docs/RESEARCH-AR.md)

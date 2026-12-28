@@ -5,6 +5,8 @@
 core/**
 !core/Cargo.toml
 !core/Cargo.lock
+!core/ucon-requirements.txt
+!core/setup-leancert.sh
 !core/build.rs
 !core/doctor.py
 !core/test_doctor.py
@@ -27,3 +29,5 @@ core/runtime/**
 !core/runtime/native.py
 !core/runtime/setup-native
 !core/runtime/requirements.txt
+!core/vendor/
+!core/vendor/**

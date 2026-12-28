@@ -32,3 +32,26 @@ For local engine diagnostics run the helper with doctor, doctor --core, or docto
 
 Use interval_verify for one add, sub, mul, div, sqr or sqrt on finite closed binary64 intervals. Supply a=[lo,hi] and b=[lo,hi] for binary operations only. sqr preserves dependence while mul treats inputs independently. MATCH means agreeing outward bounds, not a formal proof. Preserve WIDER, CONFLICT and INCONCLUSIVE with their reasons. If a divisor includes zero, inspect the domain and never report an unrestricted quotient as a point estimate. Recheck the full JSON result with replay_lab.
 Use verify_li_mpfr with the audit_li directory basename as query for independent containment of the first 100 Li intervals. CONTAINED is not an optimal-width guarantee. Run verify_li separately for table and Lean checks.
+
+### Units and LeanCert
+
+- `quantity {"op":"div","a":"100 m","b":"10 s"}` returns 10 m/s. Other operations include parse, convert, constant (e.g. G), compatible, add, sub and mul. ucon 2.4.4 uncertainty is not a rigorous enclosure.
+- `check_dimensions {"equation":"F=m*a","bindings":{"F":"N","m":"kg","a":"m/s^2"}}` checks dimensional consistency only. Call before physics experiments.
+- `leancert_check {"query":"<64 lowercase hex Li run ID>"}` recomputes MPFR bounds and checks the saved Arb report digest. The bundled LeanCert Table module proves positivity and containment of the supplied rational bounds. The numeric derivation, correspondence to Li coefficients and RH remain outside the theorem. Requires Lean and MPFR. Recheck with `runtime/lean audit/runs/<id>/TableCert.lean` from core.
+- Optional full tactics require Mathlib and additional disk and RAM. Run `bash setup-leancert.sh` from core after full runtime setup. Fixed queries include log2, root2, interval, integral and tail. Only accept PROVED after Lean and the axiom audit succeed. Missing tactics return INCONCLUSIVE.
+
+فحص الأبعاد ما يثبت صحة القانون. شهادة الجدول تثبت احتواء الحدود العددية المرفقة وموجبيتها فقط.
+
+### Research tools
+- `health_check {}` reports eight workers, elapsed milliseconds and Linux child peak RSS (KiB) per probe. Inspect arb_probe separately. A successful Lean test does not imply Mathlib availability.
+- `sensitivity_scan {"model":"fall","x":9.81,"y":2,"delta_x":0.1,"delta_y":0.1}` uses five samples. Rank by maximum absolute response to the chosen steps. x is gravity (m/s²), y is time (s). For equilibrium use total mol and K respectively. Check dimensions first.
+- `robustness_check` adds four corners and requires tolerance in output units (m/s or mol). Compare with 60-digit decimal arithmetic. Bullet also checks step refinement. MuJoCo checks only the center at gravity 9.81 and integer milliseconds through 10 s when available. Check cross_check separately. Grid stability does not establish a continuous bound.
+- `plot_spec {"kind":"line","x":[1,2],"series":[[3,4]],"labels":["v"],"x_label":"time (s)","y_label":"velocity (m/s)"}` exports JSON. Use scatter for points or heatmap for matrices with one label per row. Render strings as plain text. Replay saved scans and plots with replay_lab.
+
+### Troubleshooting
+- INVALID_RUN — exclude from Bayesian updates. Correct a diagnosed input or step error before one retry.
+- MODEL_MISMATCH — inspect residuals and propose an alternative hypothesis.
+- INCONCLUSIVE — identify missing evidence, precision or a specific external test. Do not infer rejection.
+- UNSUPPORTED — report the scope limit and choose a compatible method.
+- DEGRADED — inspect individual workers and Arb. Avoid unavailable dependencies.
+- SENSITIVE_ON_GRID — report the worst drift, steps and tolerance. Refine the grid before extrapolating.

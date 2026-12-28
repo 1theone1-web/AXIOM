@@ -43,12 +43,12 @@ fi
 admin=()
 if ((EUID!=0)); then admin=(sudo); fi
 if [[ $backend == alpine* ]]; then
- packages=(cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc python3 py3-numpy)
+ packages=(git py3-pip cargo gcc g++ musl-dev bullet-dev ginac-dev cln-dev z3 nodejs curl zstd unzip xz binutils boost-dev util-linux-misc python3 py3-numpy)
  if [[ $backend == alpine ]];then packages+=(flint-dev mpfr-dev gmp-dev);fi
  if ! apk info -e "${packages[@]}" >/dev/null;then "${admin[@]}" apk add "${packages[@]}";fi
 else
  "${admin[@]}" apt-get update
- packages=(build-essential libbullet-dev libginac-dev libcln-dev z3 nodejs curl ca-certificates util-linux python3 python3-numpy)
+ packages=(git python3-pip build-essential libbullet-dev libginac-dev libcln-dev z3 nodejs curl ca-certificates util-linux python3 python3-numpy)
  if [[ $backend == debian ]];then
   packages+=(zstd python3-venv libflint-dev libmpfr-dev libgmp-dev libgl1)
   if apt-cache show libglib2.0-0t64 >/dev/null 2>&1; then packages+=(libglib2.0-0t64); else packages+=(libglib2.0-0); fi
@@ -61,6 +61,7 @@ if ! command -v cargo >/dev/null || ! rustc --version | awk -F'[ .]' '{exit !($2
  exit 1
 fi
 cd core
+python3 -m pip install --upgrade --target extensions/python --require-hashes --only-binary=:all: -r ucon-requirements.txt
 if [[ $backend != *-core ]];then export AXIOM_REQUIRE_ARB=1;fi
 cargo build --locked -j 3
 cargo test --locked -j 3
@@ -73,6 +74,10 @@ if [[ $backend != *-core ]]; then
  python3 audit/test_li_mpfr.py
 fi
 node lab-test.mjs
+node units-test.mjs
+node research-test.mjs
+python3 audit/test_trust.py
+if [[ ${AXIOM_LEANCERT:-0} == 1 ]]; then bash setup-leancert.sh; fi
 python3 test_doctor.py
 python3 audit/test_poly.py
 python3 audit/test_gevp.py

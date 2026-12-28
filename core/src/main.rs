@@ -31,6 +31,10 @@ input!(Claims,identities:Vec<String>);
 input!(Bounds,op:String,a:[f64;2],b:Option<[f64;2]>);
 input!(Gauge,space:u32,time:u32,beta:f64,seed:u32,warmup:u32,samples:u32,stride:u32,hot:bool);
 input!(Series,steps:Vec<f64>,values:Vec<f64>,errors:Option<Vec<f64>>,tolerance:f64,target:Option<f64>);
+input!(Scan,model:String,x:f64,y:f64,delta_x:f64,delta_y:f64,tolerance:Option<f64>);
+input!(Chart,kind:String,x:Vec<f64>,series:Vec<Vec<f64>>,labels:Vec<String>,x_label:String,y_label:String);
+input!(Units,op:String,a:String,b:Option<String>);
+input!(Formula,equation:String,bindings:std::collections::BTreeMap<String,String>);
 input!(Question,query:String);
 input!(Replay,certificate:String);
 input!(Engine,engine:String,n:u32);
@@ -86,6 +90,49 @@ fn audit_script(script: &str, args: &[&str]) -> String {
 }
 #[tool_router]
 impl Lab {
+    #[tool(description = "Probe eight isolated workers with Doctor, wall time, peak RSS and an Arb arithmetic check. Live snapshot only.")]
+    fn health_check(&self) -> String {
+        let raw=audit_script("research.py",&["health_check","{}"]);
+        let Ok(mut v)=serde_json::from_str::<Value>(&raw) else {return err()};
+        let arb=intervals::verify("sqr",[2.,2.],None);
+        v["arb_probe"]=arb;
+        v.to_string()
+    }
+    #[tool(description = "Central differences ranked by impact for specified absolute perturbations. fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
+    fn sensitivity_scan(&self, Parameters(p): Parameters<Scan>) -> String {
+        let input=json!({"model":p.model,"x":p.x,"y":p.y,"delta_x":p.delta_x,"delta_y":p.delta_y,"tolerance":p.tolerance}).to_string();
+        if input.len()>64000{return err()}
+        audit_script("research.py",&["sensitivity_scan",&input])
+    }
+    #[tool(description = "Check nine grid points against decimal reference and absolute output tolerance (required). fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
+    fn robustness_check(&self, Parameters(p): Parameters<Scan>) -> String {
+        let input=json!({"model":p.model,"x":p.x,"y":p.y,"delta_x":p.delta_x,"delta_y":p.delta_y,"tolerance":p.tolerance}).to_string();
+        if input.len()>64000{return err()}
+        audit_script("research.py",&["robustness_check",&input])
+    }
+    #[tool(description = "JSON line, scatter or heatmap. x coordinates, series rows, labels per row, x_label and y_label including units.")]
+    fn plot_spec(&self, Parameters(p): Parameters<Chart>) -> String {
+        let input=json!({"kind":p.kind,"x":p.x,"series":p.series,"labels":p.labels,"x_label":p.x_label,"y_label":p.y_label}).to_string();
+        if input.len()>64000{return err()}
+        audit_script("research.py",&["plot_spec",&input])
+    }
+    #[tool(description = "ucon physical quantities. op parse or constant needs a only, e.g. G. add/sub/mul/div/convert/compatible need a and b, e.g. 100 m and 10 s. For convert give target unit in b.")]
+    fn quantity(&self, Parameters(p): Parameters<Units>) -> String {
+        let input=json!({"op":p.op,"a":p.a,"b":p.b}).to_string();
+        if input.len()>512{return err()}
+        audit_script("units.py",&["quantity",&input])
+    }
+    #[tool(description = "Check dimensions only, e.g. equation F=m*a with bindings F:N, m:kg, a:m/s^2. Operators + - * / ^ and integer exponents. No physical proof.")]
+    fn check_dimensions(&self, Parameters(p): Parameters<Formula>) -> String {
+        let input=json!({"equation":p.equation,"bindings":p.bindings}).to_string();
+        if input.len()>4096{return err()}
+        audit_script("units.py",&["check_dimensions",&input])
+    }
+    #[tool(description = "Run installed LeanCert on a Li run ID or fixed query: log2, root2, integral, interval, tail. Returns proof text and axiom audit. No arbitrary source.")]
+    fn leancert_check(&self, Parameters(p): Parameters<Question>) -> String {
+        if !matches!(p.query.as_str(),"log2"|"root2"|"integral"|"interval"|"tail") && !(p.query.len()==64 && p.query.bytes().all(|c| c.is_ascii_hexdigit())){return err()}
+        audit_script("leancert_check.py",&[&p.query])
+    }
     #[tool(description = "Compare maryada binary64 interval bounds against 256-bit Arb. op add/sub/mul/div requires a and b; sqr/sqrt requires a only. Each interval is [lower,upper].")]
     fn interval_verify(&self, Parameters(p): Parameters<Bounds>) -> String {
         let mut result=intervals::verify(&p.op,p.a,p.b);
@@ -129,6 +176,30 @@ impl Lab {
         if request["schema"]!="axiom.lab.v1" {return err();}
         let args=request["arguments"].clone();
         let output=match request["tool"].as_str(){
+            Some("sensitivity_scan")=>{
+                let Ok(x)=serde_json::from_value::<Scan>(args) else {return err()};
+                self.sensitivity_scan(Parameters(x))
+            }
+            Some("robustness_check")=>{
+                let Ok(x)=serde_json::from_value::<Scan>(args) else {return err()};
+                self.robustness_check(Parameters(x))
+            }
+            Some("plot_spec")=>{
+                let Ok(x)=serde_json::from_value::<Chart>(args) else {return err()};
+                self.plot_spec(Parameters(x))
+            }
+            Some("quantity")=>{
+                let Ok(x)=serde_json::from_value::<Units>(args) else {return err()};
+                self.quantity(Parameters(x))
+            }
+            Some("check_dimensions")=>{
+                let Ok(x)=serde_json::from_value::<Formula>(args) else {return err()};
+                self.check_dimensions(Parameters(x))
+            }
+            Some("leancert_check")=>{
+                let Ok(x)=serde_json::from_value::<Question>(args) else {return err()};
+                self.leancert_check(Parameters(x))
+            }
             Some("interval_verify")=>{
                 let Ok(x)=serde_json::from_value::<Bounds>(args) else {return err()};
                 self.interval_verify(Parameters(x))
@@ -156,6 +227,15 @@ impl Lab {
             _=>return err()
         };
         let Ok(actual)=serde_json::from_str::<Value>(&output) else {return err()};
+        if request["tool"]=="leancert_check" {
+            let verified=actual["status"]=="PROVED" && actual["trust"]["verification"]=="LOCAL_KERNEL";
+            let same=verified && old==actual;
+            return json!({"status":if !verified{"INCONCLUSIVE"}else if same{"MATCH"}else{"MISMATCH"},
+                "matches":same,"origin":"EXTERNAL_INPUT",
+                "verification":if same{"LOCALLY_REVERIFIED"}else{"UNVERIFIED"},
+                "local_trust":actual["trust"],"reason":actual["reason"],
+                "scope":"Exact report comparison with a fresh local proof of a fixed goal. Imported code is never executed."}).to_string()
+        }
         if actual["replay"].is_null(){return err();}
         let same=evidence::equivalent(&old,&actual);
         json!({"status":if same{"MATCH"}else{"MISMATCH"},"matches":same,"scope":"recomputed report only"}).to_string()
