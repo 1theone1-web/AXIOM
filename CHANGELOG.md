@@ -1,3 +1,7 @@
+## Replay v3
+
+Separate proof completion from measurement equality, distinguish cross-architecture verification, return structured proof timeouts and exchange untrusted reviewer bundles offline. Certificate v2 remains readable.
+
 ## LeanCert v2
 
 Separate claim, platform and execution fingerprints. Serialize proof workers, check selected files twice and terminate HTTP worker groups on timeout.

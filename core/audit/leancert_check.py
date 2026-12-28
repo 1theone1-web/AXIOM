@@ -167,25 +167,62 @@ def unique(items):
     if len(items)!=len(obj): raise ValueError('duplicate keys')
     return obj
 
+LAST_LOG=None
+REPLAY_SCHEMA='axiom.replay.v3'
+
+def valid_certificate(old):
+    q=old['replay']['arguments']['query']
+    if not isinstance(q,str) or old['schema']!=SCHEMA or old['fingerprints']!=fingerprints(old):
+        return False
+    if old['replay']!=dict(schema='axiom.lab.v1',tool='leancert_check',arguments=dict(query=q)):
+        return False
+    if q in GOALS:
+        return sha(old['lean_source'].encode())==old['sha256']
+    return bool(re.fullmatch('[0-9a-f]{64}',q)) and old.get('run')==q
+
+def compare(old,local):
+    base=dict(schema=REPLAY_SCHEMA,origin='EXTERNAL_INPUT',matches=False,
+              verification='UNVERIFIED',local_trust=local.get('trust',trust()),
+              execution_completed=local.get('status')=='PROVED',
+              local_fingerprints=local.get('fingerprints'),external_history_verified=False)
+    if not base['execution_completed'] or local['trust']['verification']!='LOCAL_KERNEL':
+        return dict(base,status='INCONCLUSIVE',reason=local.get('reason','NO_LOCAL_PROOF'),retry_automatically=False)
+    a,b=old['environment'],local['environment']
+    same=lambda keys: all(canonical(old.get(k))==canonical(local.get(k)) for k in keys)
+    fp=local['fingerprints']
+    flags=dict(semantic=old['fingerprints']['semantic']==fp['semantic'],
+               platform=old['fingerprints']['platform']==fp['platform'],
+               execution_record_identical=old['fingerprints']['execution']==fp['execution'],
+               measurements_identical=old.get('execution')==local.get('execution'),
+               statement=same(['statement','scope','count','run']),source=same(['sha256','lean_source']),
+               axioms=same(['trust']),architecture=a.get('arch')==b.get('arch'),
+               settings=all(a.get(k)==b.get(k) for k in ('threads','startup','timeout_seconds')))
+    stable=lambda r:{k:v for k,v in r.items() if k not in ('execution','fingerprints','environment')}
+    if old['status']!='PROVED': status='EXTERNAL_NOT_PROVED'
+    elif not flags['statement']: status='SEMANTIC_MISMATCH'
+    elif not flags['source']: status='PROOF_SOURCE_DIFF'
+    elif not flags['axioms'] or not flags['semantic']: status='TRUST_DIFF'
+    elif stable(old)!=stable(local): status='REPORT_DIFF'
+    elif not flags['architecture'] and a.get('arch') and not flags['platform']: status='CROSS_PLATFORM_REVERIFIED'
+    elif not flags['platform']: status='ENVIRONMENT_DIFF'
+    elif not flags['settings']: status='SETTINGS_DIFF'
+    else: status='EXACT_MATCH'
+    ok=status in ('EXACT_MATCH','CROSS_PLATFORM_REVERIFIED')
+    return dict(base,status=status,matches=ok,comparisons=flags,
+                local_arch=b.get('arch'),reported_arch=a.get('arch'),
+                verification='LOCALLY_REVERIFIED' if ok else 'UNVERIFIED')
+
 def replay(raw):
-    fail=dict(status='MISMATCH',matches=False,verification='UNVERIFIED',origin='EXTERNAL_INPUT')
+    fail=dict(schema=REPLAY_SCHEMA,status='INVALID_CERTIFICATE',matches=False,
+              verification='UNVERIFIED',origin='EXTERNAL_INPUT',execution_completed=False)
     try:
         old=json.loads(raw,object_pairs_hook=unique)
+        if not valid_certificate(old) or not isinstance(old['environment'].get('arch'),str): return fail
         q=old['replay']['arguments']['query']
-        if not isinstance(q,str) or old['schema']!=SCHEMA or old['fingerprints']!=fingerprints(old): return fail
+        if old.get('status')!='PROVED': return dict(fail,status='EXTERNAL_NOT_PROVED')
     except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
         return fail
-    local=check(q)
-    if local['status']!='PROVED':
-        return dict(fail,status='INCONCLUSIVE',reason=local.get('reason',local['status']))
-    match={k:v==old['fingerprints'][k] for k,v in local['fingerprints'].items()}
-    def stable(r):
-        return {k:v for k,v in r.items() if k not in ('execution','fingerprints')}
-    same=stable(local)==stable(old)
-    return dict(fail,status='MATCH' if same else 'MISMATCH',matches=same,
-                verification='LOCALLY_REVERIFIED' if same else 'UNVERIFIED',
-                comparisons=match,local_trust=local['trust'],local_fingerprints=local['fingerprints'],
-                scope='Fresh fixed proof, identical stable fields required. External run metrics unauthenticated.')
+    return compare(old,check(q))
 
 def incomplete(reason):
     return dict(status='INCONCLUSIVE',reason=reason,trust=trust())
@@ -231,7 +268,7 @@ def _check(query):
         try:
             return table(query)
         except sp.TimeoutExpired:
-            return dict(status='INCONCLUSIVE',reason="TIMEOUT",timeout_seconds=150)
+            return dict(status='INCONCLUSIVE',reason='PROOF_TIMEOUT',execution_completed=False,retry_automatically=False,timeout_seconds=150)
         except (OSError,ValueError,KeyError,TypeError,RuntimeError) as e:
             return dict(status='INVALID_RUN',reason=type(e).__name__)
     if query not in GOALS:
@@ -265,7 +302,9 @@ def _check(query):
         except sp.TimeoutExpired:
             os.killpg(p.pid,signal.SIGKILL)
             p.communicate()
-            return dict(base,status='INCONCLUSIVE',reason="TIMEOUT",timeout_seconds=260)
+            return dict(base,status='INCONCLUSIVE',reason='PROOF_TIMEOUT',execution_completed=False,retry_automatically=False,timeout_seconds=260)
+    global LAST_LOG
+    LAST_LOG=out
     if p.returncode:
         return dict(base,status='INCONCLUSIVE',reason='LEAN_CHECK_FAILED')
     deps=audit(name,out)

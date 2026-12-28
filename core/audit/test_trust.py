@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(lc,'LC',Path(tmp)):
         proc.communicate.side_effect=[subprocess.TimeoutExpired('lean',260),('','')]
         with patch.object(lc,'metadata',return_value={}),patch.object(lc.sp,'Popen',return_value=proc),patch.object(lc.os,'killpg'):
             r=lc.check('log2')
-            assert (r['status'],r['reason'],r['trust']['verification'])==('INCONCLUSIVE','TIMEOUT','UNVERIFIED')
+            assert (r['status'],r['reason'],r['trust']['verification'])==('INCONCLUSIVE','PROOF_TIMEOUT','UNVERIFIED')
 assert audit('t',line+'\nother depends on axioms: [sorryAx]') is None
 print('Missing Mathlib, simulated timeout and hidden sorryAx checks passed')
 from artifacts import canonical,sha
@@ -44,8 +44,8 @@ with patch.object(Path,'is_file',return_value=True),patch.object(lc,'metadata',r
     report['environment'].pop('arch')
     report['execution']['elapsed_ms']+=1
     assert fp['execution']!=lc.fingerprints(report)['execution']
-assert lc.replay('{"schema":"a","schema":"b"}')['status']=='MISMATCH'
-assert lc.replay('{"schema":"axiom.lean.v1"}')['status']=='MISMATCH'
+assert lc.replay('{"schema":"a","schema":"b"}')['status']=='INVALID_CERTIFICATE'
+assert lc.replay('{"schema":"axiom.lean.v1"}')['status']=='INVALID_CERTIFICATE'
 with patch.object(Path,'is_file',return_value=True),patch.object(lc,'metadata',side_effect=[{'digest':'a'},{'digest':'b'}]),patch.object(lc,'checked',return_value={'status':'PROVED'}):
     assert lc.check('log2')['reason']=='ENVIRONMENT_CHANGED'
 with patch.object(lc,'metadata',side_effect=OSError(28,'No space left')):

@@ -24,7 +24,17 @@ function open(){
   if(!('id' in msg)){child.stdin.write(JSON.stringify(msg)+'\n');idle();return}
   return new Promise(resolve=>{
    const longCheck=["leancert_check","replay_lab"].includes(msg.params?.name);
-   const timer=setTimeout(session.close,longCheck?290000:240000);
+   const timer=setTimeout(()=>{
+    if(longCheck){
+     const proof=msg.params.name==='leancert_check';
+     let replay=false;
+     if(!proof)try{replay=JSON.parse(msg.params.arguments.certificate)?.replay?.tool==='leancert_check'}catch{}
+     const status={status:'INCONCLUSIVE',reason:proof||replay?'PROOF_TIMEOUT':'REPLAY_TIMEOUT',
+       stage:'HTTP',execution_completed:false,retry_automatically:false,verification:'UNVERIFIED'};
+     pending.get(msg.id)?.({jsonrpc:'2.0',id:msg.id,result:{content:[{type:'text',text:JSON.stringify(status)}]}});
+    }
+    session.close();
+   },longCheck?290000:240000);
    pending.set(msg.id,v=>{clearTimeout(timer);pending.delete(msg.id);idle();resolve(v)});
    child.stdin.write(JSON.stringify(msg)+'\n');
   });

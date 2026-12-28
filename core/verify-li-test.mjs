@@ -23,5 +23,5 @@ assert.equal(result.status,'VERIFIED');
 const cert=await call("leancert_check",{query:process.argv[2]});
 assert.equal(cert.status,"PROVED");
 assert.equal(cert.count,100);
-assert.equal((await call("replay_lab",{certificate:JSON.stringify(cert)})).status,"MATCH");
+assert.equal((await call("replay_lab",{certificate:JSON.stringify(cert)})).status,"EXACT_MATCH");
 } finally {child.kill()}

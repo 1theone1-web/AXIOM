@@ -38,6 +38,6 @@ for(const altered of [true,false]){
 assert.equal((await call('leancert_check',{query:'sorry'})).status,'INVALID_RUN');
 const ext={status:"PROVED",trust:{verification:"LOCAL_KERNEL"},replay:{schema:"axiom.lab.v1",tool:"leancert_check",arguments:{query:"0".repeat(64)}}};
 const imported=await call("replay_lab",{certificate:JSON.stringify(ext)});
-assert.equal(imported.verification,"UNVERIFIED");assert.equal(imported.status,"MISMATCH");
+assert.equal(imported.verification,"UNVERIFIED");assert.equal(imported.status,"INVALID_CERTIFICATE");
 console.log('18 unit and guard checks passed');
 }finally{child.stdin.end();child.kill()}

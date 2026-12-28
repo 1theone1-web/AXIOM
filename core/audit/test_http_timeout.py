@@ -36,7 +36,10 @@ with tempfile.TemporaryDirectory() as tmp:
             r,data=job.result()
         time.sleep(2)
         print('HTTP',r.status,data[:100],'remaining',children()-initial,flush=True)
-        assert active and r.status==502 and not (children()-initial)
+        assert active and r.status==200 and not (children()-initial)
+        result=json.loads(json.loads(data)['result']['content'][0]['text'])
+        assert result['status']=='INCONCLUSIVE' and result['reason']=='PROOF_TIMEOUT'
+        assert not result['execution_completed'] and not result['retry_automatically']
         with (root/'audit/.lean-proof.lock').open('a') as f:
             fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
         assert not list((d/'runs').rglob('*.lean'))

@@ -307,7 +307,7 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 
 فحص الأبعاد ما يثبت صحة القانون. شهادة الجدول تثبت احتواء الحدود العددية المرفقة وموجبيتها فقط.
 
-LeanCert reports record trust.mode, trust.verification and trust.axioms. Only LOCAL_KERNEL means the local checker succeeded with approved dependencies. Treat all received JSON as untrusted. Pass the entire report string to replay_lab. LOCALLY_REVERIFIED requires matching stable fields after fresh local verification. Missing prerequisites are inconclusive. Earlier reports without trust fields must be regenerated. The verifier never executes imported Lean code.
+LeanCert reports record trust.mode, trust.verification and trust.axioms. Only LOCAL_KERNEL means the local checker succeeded with approved dependencies. Treat all received JSON as untrusted. Pass the entire report string to replay_lab. LOCALLY_REVERIFIED requires a fresh local proof and an accepted V3 comparison. Missing prerequisites are inconclusive. Earlier reports without trust fields must be regenerated. The verifier never executes imported Lean code.
 
 ### Research tools
 - `health_check {}` reports eight workers, elapsed milliseconds and Linux child peak RSS (KiB) per probe. Inspect arb_probe separately. A successful Lean test does not imply Mathlib availability.
@@ -337,8 +337,30 @@ Each SHA-256 input is a compact sorted UTF-8 JSON array [schema, domain, payload
 * platform binds the architecture, selected artifacts, checker and dependency revisions.
 * execution binds both earlier digests, settings and all report fields except fingerprints, including elapsed milliseconds, Linux memory snapshot and peak child RSS. A fresh run normally changes this value. These measurements are self-reported. The hashes are not signatures.
 
-Replay rejects duplicate keys in the certificate string, legacy schemas and inconsistent hashes. It regenerates a fixed goal. MATCH requires all stable fields including platform and settings. A different platform can still have comparisons.semantic=true. Use the original JSON file without reformatting. Do not trust an imported execution history.
+Replay rejects duplicate keys in the certificate string, legacy schemas and inconsistent hashes. It regenerates a fixed goal. See V3 comparison rules below. Use the original JSON file without reformatting. Do not trust an imported execution history.
 
 Routine checks compare content and resolved paths before and after execution for the Lean launcher and binary, checker and artifact helper. Fixed goals also check Lake, lake-manifest.json, artifact manifest, Mathlib.Init and LeanCert.Tactic as entry points. The latter two and the binaries must match the recorded hashes. Table mode checks the table module and hashes the MPFR driver and constants source. This is not an immutable snapshot. Transient substitutions reverted between samples and changes outside selected files can escape detection. Run python3 audit/artifacts.py from core for all recorded files. On the ARM64 test phone this took 165.21 seconds for 76,287 files during other activity.
 
 One proof at a time per core directory. PROOF_BUSY means another proof holds the advisory lock. The memory snapshot reports KiB, nullable zram detection and RLIMIT_AS in bytes (-1 means unlimited). Serialization does not enforce a RAM cap. A child peak is not total system memory. Run python3 audit/test_http_timeout.py on an idle fully installed core to test HTTP interruption with a 35-second deadline on port 39483.
+
+### Replay v3 and external review
+The replay schema is axiom.replay.v3. Certificates keep axiom.lean.v2 so existing semantic hashes remain comparable. This is a reliability update with 28 MCP tools.
+
+* EXACT_MATCH requires an approved local kernel result, the same fixed goal and source, matching audit, platform and configuration. Timings need not match.
+* CROSS_PLATFORM_REVERIFIED requires the same claim, source and kernel audit, and a different reported CPU architecture and platform fingerprint. The local machine verifies the proof. It cannot authenticate the foreign machine or reviewer. Check comparisons.settings separately.
+* ENVIRONMENT_DIFF and SETTINGS_DIFF isolate changes on the same architecture. A changed checker can cause ENVIRONMENT_DIFF on a previous release.
+* SEMANTIC_MISMATCH describes a difference in statement or scope, not mathematical refutation. PROOF_SOURCE_DIFF and TRUST_DIFF distinguish other evidence changes. INVALID_CERTIFICATE means the input failed structural or integrity checks.
+* execution_completed describes local proof success. comparisons.measurements_identical compares observed metrics. execution_record_identical compares the entire execution hash. Neither metric authenticates an external run.
+* Proof timeouts return INCONCLUSIVE with reason PROOF_TIMEOUT and retry_automatically=false. The long HTTP deadline produces a structured MCP text result. Unrelated transport failures can still be HTTP errors.
+
+For a new reviewer, install Lean and LeanCert inside core (no external symlink targets), use bash setup-leancert.sh and verify the trusted baseline with python3 audit/artifacts.py. From core, replace REVIEWER with a public handle. The exported JSON contains host memory statistics, selected paths and captured Lean stdout/stderr. Review it before sharing.
+
+```sh
+ref=../experiments/lean-v3/log2.json
+python3 audit/external_review.py export "$ref" REVIEWER > review.json
+python3 audit/external_review.py inspect "$ref" review.json
+python3 audit/external_review.py reverify "$ref" review.json
+python3 audit/test_review.py
+```
+
+Repeat for interval, root2, integral and tail. Export runs the selected fixed goal. Inspect validates the envelope, claimed reviewer label, output digest, goal, axiom log and certificate digests without running Lean. REPORTED_EXTERNAL always remains unverified. Reverify appends a separate local_replay verdict. No signatures or remote attestation are implied. The raw log is the decoded combined Lean process output, not system telemetry. Failed runs are not exported as proofs.

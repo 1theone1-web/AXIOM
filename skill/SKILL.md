@@ -55,3 +55,5 @@ Use verify_li_mpfr with the audit_li directory basename as query for independent
 - UNSUPPORTED — report the scope limit and choose a compatible method.
 - DEGRADED — inspect individual workers and Arb. Avoid unavailable dependencies.
 - SENSITIVE_ON_GRID — report the worst drift, steps and tolerance. Refine the grid before extrapolating.
+
+Lean replay v3 accepts EXACT_MATCH or CROSS_PLATFORM_REVERIFIED after a local proof. Report architecture, settings and metrics separately. PROOF_TIMEOUT stays inconclusive without automatic retry. Use audit/external_review.py inspect for untrusted bundles, reverify for an independent local check. Never present REPORTED_EXTERNAL as local verification. See README for examples.
