@@ -34,3 +34,4 @@ core/runtime/air.yaml
 core/runtime/.venv/
 core/runtime/lean-native
 core/extensions/
+core/audit/.lean-proof.lock

@@ -123,23 +123,101 @@ def metadata(full):
         info['artifact_manifest_sha256']=digest(manifest)
         info['artifact_policy']='recorded at build; run audit/artifacts.py for full live verification'
         info['mathlib_version']='v4.37.1'
+    paths=[rt/'lean',lean,Path(__file__),CORE/'audit/artifacts.py']
+    if full:
+        paths.extend([init,manifest,LC/'lake-manifest.json',lean.parent/'lake',LC/'.lake/build/lib/lean/LeanCert/Tactic.olean'])
+        records=json.loads(manifest.read_bytes())
+        for item in [init,lean,lean.parent/'lake',paths[-1]]:
+            if records.get(item.relative_to(CORE).as_posix())!=digest(item):
+                raise ValueError('ARTIFACT_MISMATCH')
+    else:
+        paths.append(CORE/'vendor/LeanCert/Engine/Table.lean')
+    info['selected']={p.relative_to(CORE).as_posix():[str(p.resolve().relative_to(CORE)),digest(p)] for p in paths}
     return info
 
+import fcntl,resource,time
+SCHEMA='axiom.lean.v2'
+
+def memory():
+    m={}
+    for line in Path('/proc/meminfo').read_text().splitlines():
+        k,_,v=line.partition(':')
+        if k in ('MemTotal','MemAvailable','SwapTotal','SwapFree'):
+            m[k]=int(v.split()[0])
+    try:
+        m['zram_active']='zram' in Path('/proc/swaps').read_text()
+    except OSError:
+        m['zram_active']=None
+    m['rlimit_as_bytes']=resource.getrlimit(resource.RLIMIT_AS)[0]
+    return m
+
+def fingerprints(r):
+    sem={k:r.get(k) for k in ('statement','sha256','trust','run','scope','count')}
+    env=dict(r['environment'])
+    settings={k:env.pop(k,None) for k in ('threads','startup','timeout_seconds')}
+    def tag(domain,obj):
+        return sha(canonical([SCHEMA,domain,obj]))
+    a=tag('claim-and-source',sem)
+    b=tag('platform',[env,r.get('revision'),r.get('mpfr')])
+    c=tag('execution',[a,b,settings,{k:v for k,v in r.items() if k!='fingerprints'}])
+    return dict(semantic=a,platform=b,execution=c)
+
+def unique(items):
+    obj=dict(items)
+    if len(items)!=len(obj): raise ValueError('duplicate keys')
+    return obj
+
+def replay(raw):
+    fail=dict(status='MISMATCH',matches=False,verification='UNVERIFIED',origin='EXTERNAL_INPUT')
+    try:
+        old=json.loads(raw,object_pairs_hook=unique)
+        q=old['replay']['arguments']['query']
+        if not isinstance(q,str) or old['schema']!=SCHEMA or old['fingerprints']!=fingerprints(old): return fail
+    except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
+        return fail
+    local=check(q)
+    if local['status']!='PROVED':
+        return dict(fail,status='INCONCLUSIVE',reason=local.get('reason',local['status']))
+    match={k:v==old['fingerprints'][k] for k,v in local['fingerprints'].items()}
+    def stable(r):
+        return {k:v for k,v in r.items() if k not in ('execution','fingerprints')}
+    same=stable(local)==stable(old)
+    return dict(fail,status='MATCH' if same else 'MISMATCH',matches=same,
+                verification='LOCALLY_REVERIFIED' if same else 'UNVERIFIED',
+                comparisons=match,local_trust=local['trust'],local_fingerprints=local['fingerprints'],
+                scope='Fresh fixed proof, identical stable fields required. External run metrics unauthenticated.')
+
+def incomplete(reason):
+    return dict(status='INCONCLUSIVE',reason=reason,trust=trust())
+
 def check(query):
+    start=time.monotonic()
+    try:
+        with (CORE/'audit/.lean-proof.lock').open('a') as lock:
+            try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError: return incomplete('PROOF_BUSY')
+            return locked(query,start)
+    except (OSError,sp.SubprocessError,ValueError) as e:
+        return incomplete(type(e).__name__)
+
+def locked(query,start):
     full=query in GOALS
     if full and not (LC/'.lake/build/lib/lean/LeanCert/Tactic.olean').is_file():
         return checked(query)
     if not full and not re.fullmatch('[0-9a-f]{64}',query): return checked(query)
     try:
+        before=memory()
         env=metadata(full)
+        result=checked(query)
+        if metadata(full)!=env: return incomplete('ENVIRONMENT_CHANGED')
     except (OSError,sp.SubprocessError,ValueError) as e:
-        return dict(status='INCONCLUSIVE',reason=str(e) if isinstance(e,ValueError) else 'ENVIRONMENT_UNAVAILABLE',trust=trust())
-    result=checked(query)
-    result['environment']=env
+        return incomplete(str(e) if isinstance(e,ValueError) else 'ENVIRONMENT_UNAVAILABLE')
+    result.update(schema=SCHEMA,environment=env,execution=dict(memory_kib=before,
+                  elapsed_ms=round((time.monotonic()-start)*1000),
+                  peak_child_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss))
     if 'lean_source' in result:
-        result['sha256']=hashlib.sha256(result['lean_source'].encode()).hexdigest()
-    result['fingerprint_spec']='sha256-v1: UTF-8 sorted compact JSON, no ASCII escaping; omit fingerprint'
-    result['fingerprint']=sha(canonical(result))
+        result['sha256']=sha(result['lean_source'].encode())
+    result['fingerprints']=fingerprints(result)
     return result
 
 def checked(query):
@@ -176,6 +254,12 @@ def _check(query):
         path.write_text(source)
         p=sp.Popen([str(lean/'lake'),'env','lean',str(path)],cwd=LC,env=env,
                    stdout=sp.PIPE,stderr=sp.STDOUT,text=True,start_new_session=True)
+        def terminate(*_):
+            try: os.killpg(p.pid,signal.SIGKILL)
+            except ProcessLookupError: pass
+            p.wait()
+            raise SystemExit(143)
+        if __name__=='__main__': signal.signal(signal.SIGTERM,terminate)
         try:
             out,_=p.communicate(timeout=260)
         except sp.TimeoutExpired:
@@ -190,4 +274,7 @@ def _check(query):
 
 
 if __name__=='__main__':
-    print(json.dumps(check(sys.argv[1]),ensure_ascii=False))
+    for k in ('LEAN_PATH','LEAN_SRC_PATH','LEAN_SYSROOT','LAKE_HOME','LAKE_PACKAGES_DIR','LD_LIBRARY_PATH','LD_PRELOAD'):
+        os.environ.pop(k,None)
+    os.environ.setdefault('LEAN_NUM_THREADS','1')
+    print(json.dumps(replay(sys.argv[2]) if sys.argv[1]=='--replay' else check(sys.argv[1]),ensure_ascii=False))

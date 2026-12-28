@@ -307,7 +307,7 @@ See [`skill/SKILL.md`](skill/SKILL.md) and [`docs/AGENT-BRIEF-AR.md`](docs/AGENT
 
 فحص الأبعاد ما يثبت صحة القانون. شهادة الجدول تثبت احتواء الحدود العددية المرفقة وموجبيتها فقط.
 
-LeanCert reports record trust.mode, trust.verification and trust.axioms. Only LOCAL_KERNEL means the local checker succeeded with approved dependencies. Treat all received JSON as untrusted. Pass the entire report string to replay_lab. LOCALLY_REVERIFIED requires an exact match after fresh local verification. Missing prerequisites are inconclusive. Earlier reports without trust fields must be regenerated. The verifier never executes imported Lean code.
+LeanCert reports record trust.mode, trust.verification and trust.axioms. Only LOCAL_KERNEL means the local checker succeeded with approved dependencies. Treat all received JSON as untrusted. Pass the entire report string to replay_lab. LOCALLY_REVERIFIED requires matching stable fields after fresh local verification. Missing prerequisites are inconclusive. Earlier reports without trust fields must be regenerated. The verifier never executes imported Lean code.
 
 ### Research tools
 - `health_check {}` reports eight workers, elapsed milliseconds and Linux child peak RSS (KiB) per probe. Inspect arb_probe separately. A successful Lean test does not imply Mathlib availability.
@@ -328,4 +328,17 @@ Use the pinned Lean 4.37.1 and Mathlib v4.37.1 (58f6e1abecd1dd1ec62c854c5c1d0aa2
 
 The installer records extensions/lean-artifacts.json after a trusted build. Back up this manifest and its SHA-256 independently before updating. Run python3 audit/artifacts.py before a high-assurance replay to hash the live Lean bin, shared libraries, IR and compiled Lean modules and compare against the recorded manifest. Do not use --record to resolve unexplained differences. This local baseline cannot authenticate an upstream download. It excludes OS libraries, hardware state and unrelated engines. Routine checks hash the recorded manifest and selected files directly. Review dependency changes, update pins, rebuild in a separate directory and issue new reports after upgrades.
 
-Fingerprint v1 hashes the complete LeanCert JSON report except fingerprint itself using SHA-256 and Python json.dumps with sort_keys=True, ensure_ascii=False, separators=(',',':'), allow_nan=False encoded in UTF-8. It is a change detector, not a signature. Timings and sensor samples belong in a separate measurement file. Old reports may match the rederived statement and source without matching a new environment. Never execute supplied Lean source to check an import.
+Legacy fingerprint v1 hashes the complete LeanCert JSON report except fingerprint itself using SHA-256 and Python json.dumps with sort_keys=True, ensure_ascii=False, separators=(',',':'), allow_nan=False encoded in UTF-8. It is a change detector, not a signature. Timings and sensor samples belong in a separate measurement file. Old reports may match the rederived statement and source without matching a new environment. Never execute supplied Lean source to check an import.
+
+### LeanCert report v2
+Each SHA-256 input is a compact sorted UTF-8 JSON array [schema, domain, payload] with schema axiom.lean.v2. See fingerprints() in core/audit/leancert_check.py for exact fields.
+
+* semantic (claim-and-source) covers the statement, source digest, axiom audit, run and scope where applicable. Compare this first across architectures. Identical mathematical claims written differently can have different digests.
+* platform binds the architecture, selected artifacts, checker and dependency revisions.
+* execution binds both earlier digests, settings and all report fields except fingerprints, including elapsed milliseconds, Linux memory snapshot and peak child RSS. A fresh run normally changes this value. These measurements are self-reported. The hashes are not signatures.
+
+Replay rejects duplicate keys in the certificate string, legacy schemas and inconsistent hashes. It regenerates a fixed goal. MATCH requires all stable fields including platform and settings. A different platform can still have comparisons.semantic=true. Use the original JSON file without reformatting. Do not trust an imported execution history.
+
+Routine checks compare content and resolved paths before and after execution for the Lean launcher and binary, checker and artifact helper. Fixed goals also check Lake, lake-manifest.json, artifact manifest, Mathlib.Init and LeanCert.Tactic as entry points. The latter two and the binaries must match the recorded hashes. Table mode checks the table module and hashes the MPFR driver and constants source. This is not an immutable snapshot. Transient substitutions reverted between samples and changes outside selected files can escape detection. Run python3 audit/artifacts.py from core for all recorded files. On the ARM64 test phone this took 165.21 seconds for 76,287 files during other activity.
+
+One proof at a time per core directory. PROOF_BUSY means another proof holds the advisory lock. The memory snapshot reports KiB, nullable zram detection and RLIMIT_AS in bytes (-1 means unlimited). Serialization does not enforce a RAM cap. A child peak is not total system memory. Run python3 audit/test_http_timeout.py on an idle fully installed core to test HTTP interruption with a 35-second deadline on port 39483.

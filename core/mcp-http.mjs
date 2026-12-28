@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('.',import.meta.url)),sessions=new Map();
 mkdirSync(root+'runs',{recursive:true,mode:0o700});
 function open(){
- const key=randomUUID(),child=spawn(root+'target/debug/axiom-core',[],{cwd:root+'runs',stdio:['pipe','pipe','inherit']});
+ const key=randomUUID(),child=spawn(root+'target/debug/axiom-core',[],{cwd:root+'runs',detached:true,stdio:['pipe','pipe','inherit']});
  const pending=new Map();
  let timer,closed=false;
  function idle(){
@@ -17,7 +17,7 @@ function open(){
  const session={key,pending,close(){
   if(closed)return;
   closed=true;clearTimeout(timer);
-  sessions.delete(key);child.stdin.end();child.kill();
+  sessions.delete(key);child.stdin.end();if(child.pid)try{process.kill(-child.pid,'SIGTERM')}catch(e){if(e.code!=='ESRCH')throw e}
   for(const f of [...pending.values()])f(null);
  },send(msg){
   clearTimeout(timer);

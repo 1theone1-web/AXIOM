@@ -197,8 +197,8 @@ impl Lab {
                 self.check_dimensions(Parameters(x))
             }
             Some("leancert_check")=>{
-                let Ok(x)=serde_json::from_value::<Question>(args) else {return err()};
-                self.leancert_check(Parameters(x))
+                if p.certificate.len()>32768 {return err()}
+                return audit_script("leancert_check.py",&["--replay",&p.certificate])
             }
             Some("interval_verify")=>{
                 let Ok(x)=serde_json::from_value::<Bounds>(args) else {return err()};
@@ -227,15 +227,6 @@ impl Lab {
             _=>return err()
         };
         let Ok(actual)=serde_json::from_str::<Value>(&output) else {return err()};
-        if request["tool"]=="leancert_check" {
-            let verified=actual["status"]=="PROVED" && actual["trust"]["verification"]=="LOCAL_KERNEL";
-            let same=verified && old==actual;
-            return json!({"status":if !verified{"INCONCLUSIVE"}else if same{"MATCH"}else{"MISMATCH"},
-                "matches":same,"origin":"EXTERNAL_INPUT",
-                "verification":if same{"LOCALLY_REVERIFIED"}else{"UNVERIFIED"},
-                "local_trust":actual["trust"],"reason":actual["reason"],
-                "scope":"Exact report comparison with a fresh local proof of a fixed goal. Imported code is never executed."}).to_string()
-        }
         if actual["replay"].is_null(){return err();}
         let same=evidence::equivalent(&old,&actual);
         json!({"status":if same{"MATCH"}else{"MISMATCH"},"matches":same,"scope":"recomputed report only"}).to_string()

@@ -1,3 +1,7 @@
+## LeanCert v2
+
+Separate claim, platform and execution fingerprints. Serialize proof workers, check selected files twice and terminate HTTP worker groups on timeout.
+
 ## Reproducibility update
 
 Pinned proof budgets, recorded Lean artifacts and report fingerprints, negative trust tests and explicit unit limitations. No additional MCP tools.
