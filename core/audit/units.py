@@ -93,7 +93,8 @@ def run(tool,args):
         result=dict(status='DIMENSION_MISMATCH',left=e.args[0],right=e.args[1],
                     summary_ar='الأبعاد مختلفة. راجع الوحدات قبل الحساب.')
     except Exception as e:
-        return dict(status='INVALID_RUN',reason=type(e).__name__)
+        result=dict(status='INVALID_RUN',reason=type(e).__name__)
+    result['scope']='اتساق الأبعاد شرط لازم ولا يكفي لصحة القانون. عدم يقين القياس ليس فاصلاً مضموناً.'
     result.update(engine='ucon',version='2.4.4',replay=dict(tool=tool,arguments=args,schema='axiom.lab.v1'))
     return result
 

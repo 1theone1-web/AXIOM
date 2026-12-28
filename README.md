@@ -322,3 +322,10 @@ LeanCert reports record trust.mode, trust.verification and trust.axioms. Only LO
 - UNSUPPORTED — report the scope limit and choose a compatible method.
 - DEGRADED — inspect individual workers and Arb. Avoid unavailable dependencies.
 - SENSITIVE_ON_GRID — report the worst drift, steps and tolerance. Refine the grid before extrapolating.
+
+### LeanCert reproducibility
+Use the pinned Lean 4.37.1 and Mathlib v4.37.1 (58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf). Run bash setup-leancert.sh from core. Rerun after an interrupted cache download to reuse available entries. The installer uses one Lean thread by default and isolates host tools on Alpine. The fixed goals have a 260 s subprocess budget, table checks 150 s, and proof/replay HTTP requests 290 s. A timeout remains inconclusive. Fresh process means a new Lean invocation with uncontrolled OS file cache. It does not certify a cold boot.
+
+The installer records extensions/lean-artifacts.json after a trusted build. Back up this manifest and its SHA-256 independently before updating. Run python3 audit/artifacts.py before a high-assurance replay to hash the live Lean bin, shared libraries, IR and compiled Lean modules and compare against the recorded manifest. Do not use --record to resolve unexplained differences. This local baseline cannot authenticate an upstream download. It excludes OS libraries, hardware state and unrelated engines. Routine checks hash the recorded manifest and selected files directly. Review dependency changes, update pins, rebuild in a separate directory and issue new reports after upgrades.
+
+Fingerprint v1 hashes the complete LeanCert JSON report except fingerprint itself using SHA-256 and Python json.dumps with sort_keys=True, ensure_ascii=False, separators=(',',':'), allow_nan=False encoded in UTF-8. It is a change detector, not a signature. Timings and sensor samples belong in a separate measurement file. Old reports may match the rederived statement and source without matching a new environment. Never execute supplied Lean source to check an import.

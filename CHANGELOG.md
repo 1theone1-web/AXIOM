@@ -1,3 +1,7 @@
+## Reproducibility update
+
+Pinned proof budgets, recorded Lean artifacts and report fingerprints, negative trust tests and explicit unit limitations. No additional MCP tools.
+
 ## Research diagnostics · 28 MCP tools
 
 Added live health probes, finite sensitivity and robustness scans, plot data export and agent troubleshooting guidance.

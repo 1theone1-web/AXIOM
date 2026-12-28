@@ -86,7 +86,63 @@ theorem axiom_li : ∀ row, row ∈ rowsLi.rows.toList → validLi row := by
     return dict(base,status='PROVED',trust=trust(deps),count=len(data),certificate=f'audit/runs/{key}/TableCert.lean',
                 sha256=hashlib.sha256(source.encode()).hexdigest(),axiom_check=p.stdout[-300:])
 
+import hashlib,platform
+from artifacts import sha,canonical
+MATH_REV='58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf'
+def digest(path):
+    with path.open('rb') as f:
+        h=hashlib.sha256()
+        for chunk in iter(lambda:f.read(1048576),b''): h.update(chunk)
+        return h.hexdigest()
+
+def revision(path):
+    return sp.check_output(['git','rev-parse','HEAD'],cwd=path,text=True,timeout=10).strip()
+
+def metadata(full):
+    rt=CORE/'runtime'
+    lean=rt/'lean-native/bin/lean'
+    if not lean.exists(): lean=rt/'lean-4.37.1-linux_aarch64/bin/lean'
+    info=dict(arch=platform.machine(),lean=sp.check_output([str(rt/'lean'),'--version'],text=True,timeout=30).strip(),
+              lean_sha256=digest(lean),checker_sha256=digest(Path(__file__)),
+              startup='fresh process; OS page cache uncontrolled',threads=os.getenv('LEAN_NUM_THREADS','auto'),
+              timeout_seconds=260 if full else 150)
+    if full:
+        math=LC/'.lake/packages/mathlib'
+        init=math/'.lake/build/lib/lean/Mathlib/Init.olean'
+        if not init.is_file(): raise ValueError('MATHLIB_MISSING')
+        if revision(math)!=MATH_REV or revision(LC)!=REV: raise ValueError('REVISION_MISMATCH')
+        info.update(mathlib_revision=MATH_REV,manifest_sha256=digest(LC/'lake-manifest.json'),
+                    mathlib_init_sha256=digest(init),tactic_sha256=digest(LC/'.lake/build/lib/lean/LeanCert/Tactic.olean'))
+    else:
+        info.update(mathlib_revision=None,table_sha256=digest(CORE/'vendor/LeanCert/Engine/Table.lean'))
+        info['mpfr_driver_sha256']=digest(CORE/'audit/li_mpfr.py')
+        info['mpfr_constants_sha256']=digest(CORE/'audit/mpfr_constants.c')
+    if full:
+        manifest=CORE/'extensions/lean-artifacts.json'
+        if not manifest.exists(): raise ValueError('ARTIFACT_MANIFEST_MISSING')
+        info['artifact_manifest_sha256']=digest(manifest)
+        info['artifact_policy']='recorded at build; run audit/artifacts.py for full live verification'
+        info['mathlib_version']='v4.37.1'
+    return info
+
 def check(query):
+    full=query in GOALS
+    if full and not (LC/'.lake/build/lib/lean/LeanCert/Tactic.olean').is_file():
+        return checked(query)
+    if not full and not re.fullmatch('[0-9a-f]{64}',query): return checked(query)
+    try:
+        env=metadata(full)
+    except (OSError,sp.SubprocessError,ValueError) as e:
+        return dict(status='INCONCLUSIVE',reason=str(e) if isinstance(e,ValueError) else 'ENVIRONMENT_UNAVAILABLE',trust=trust())
+    result=checked(query)
+    result['environment']=env
+    if 'lean_source' in result:
+        result['sha256']=hashlib.sha256(result['lean_source'].encode()).hexdigest()
+    result['fingerprint_spec']='sha256-v1: UTF-8 sorted compact JSON, no ASCII escaping; omit fingerprint'
+    result['fingerprint']=sha(canonical(result))
+    return result
+
+def checked(query):
     result=_check(query)
     result.setdefault("trust",trust())
     return result
@@ -97,7 +153,7 @@ def _check(query):
         try:
             return table(query)
         except sp.TimeoutExpired:
-            return dict(status='INCONCLUSIVE',reason='TIMEOUT')
+            return dict(status='INCONCLUSIVE',reason="TIMEOUT",timeout_seconds=150)
         except (OSError,ValueError,KeyError,TypeError,RuntimeError) as e:
             return dict(status='INVALID_RUN',reason=type(e).__name__)
     if query not in GOALS:
@@ -121,11 +177,11 @@ def _check(query):
         p=sp.Popen([str(lean/'lake'),'env','lean',str(path)],cwd=LC,env=env,
                    stdout=sp.PIPE,stderr=sp.STDOUT,text=True,start_new_session=True)
         try:
-            out,_=p.communicate(timeout=175)
+            out,_=p.communicate(timeout=260)
         except sp.TimeoutExpired:
             os.killpg(p.pid,signal.SIGKILL)
             p.communicate()
-            return dict(base,status='INCONCLUSIVE',reason='TIMEOUT')
+            return dict(base,status='INCONCLUSIVE',reason="TIMEOUT",timeout_seconds=260)
     if p.returncode:
         return dict(base,status='INCONCLUSIVE',reason='LEAN_CHECK_FAILED')
     deps=audit(name,out)

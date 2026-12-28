@@ -23,7 +23,8 @@ function open(){
   clearTimeout(timer);
   if(!('id' in msg)){child.stdin.write(JSON.stringify(msg)+'\n');idle();return}
   return new Promise(resolve=>{
-   const timer=setTimeout(session.close,240000);
+   const longCheck=["leancert_check","replay_lab"].includes(msg.params?.name);
+   const timer=setTimeout(session.close,longCheck?290000:240000);
    pending.set(msg.id,v=>{clearTimeout(timer);pending.delete(msg.id);idle();resolve(v)});
    child.stdin.write(JSON.stringify(msg)+'\n');
   });
