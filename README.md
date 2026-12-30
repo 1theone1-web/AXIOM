@@ -1,13 +1,25 @@
-# AXIOM — Autonomous Scientific Discovery Engine
+# AXIOM · Local scientific verification for AI agents
+
+**Use AXIOM when** a claim needs a polynomial check, dimensional analysis, bounded arithmetic, simulation or a replayable proof.
+**Do not use it for** unrestricted theorem proving, experimental validation of a simulation or conclusions beyond a finite sample.
+
+Start with `health_check {}`. Try `quantity {"op":"div","a":"100 m","b":"10 s"}` → `COMPUTED`, 10 m/s.
+[Connect an agent](examples/README.md) · [28 tools](llms.txt) · [Trust rules](AGENTS.md) · [Replay evidence](experiments/lean-v3/) · [Apache-2.0](LICENSE)
 
 > **Mission:** Enhance the logical reasoning, scientific verification, and epistemic honesty of AI models and agents.
 >
 > **الهدف:** تعزيز قدرة نماذج الذكاء الاصطناعي والوكلاء (AI Agents) على التفكير المنطقي، والتحقق العلمي بالبرهان والتجربة بدل التخمين، والاعتراف بحدود الأدلة عند تعذّر الحسم.
 
 Created by **THE ONE** with development assistance from **ChatGPT (OpenAI)** and **Gemini (Google)**.
+
+**Taz — AXIOM design and report review assistant.**
+
 **Layla — AXIOM testing and review assistant (Muse)**.
 
 أنشأ **THE ONE** مشروع AXIOM بمساعدة **ChatGPT (OpenAI)** و**Gemini (Google)** في التطوير.
+
+**تاز — مساعدة مراجعة تصميم AXIOM وتقاريره.**
+
 **ليلى — مساعدة اختبار وتدقيق AXIOM (Muse)**
 
 > **Note:** The optional Android monitoring app is intentionally **not** included in this repository. It is a secondary viewer only. AXIOM's core value lives here: the Rust orchestrator, isolated scientific engines, MCP server, proof certificates, and agent skill.

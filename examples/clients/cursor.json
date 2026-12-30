@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "axiom": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--network=none",
+        "axiom:lite"
+      ]
+    }
+  }
+}

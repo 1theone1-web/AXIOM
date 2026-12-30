@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.1theone1-web/axiom",
+  "title": "AXIOM",
+  "description": "Local scientific MCP tools for polynomial checks, units, simulation and replayable evidence.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/1theone1-web/AXIOM",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/1theone1-web/axiom-lite:0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AXIOM · Scientific MCP</title>
+<style>body{background:#091722;color:#eef8ff;max-width:780px;margin:8vh auto;padding:18px;font:18px/1.6 system-ui}h1{font-size:clamp(42px,10vw,86px);line-height:1;margin:.4em 0}a,b,small{color:#71ecd2}select,pre{box-sizing:border-box;width:100%;padding:16px;border:1px solid #365369;background:#132935;color:white;border-radius:10px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}section{margin:40px 0}nav{display:flex;flex-wrap:wrap;gap:18px}</style>
+<small>SCIENTIFIC COMPUTING &nbsp; / &nbsp; 28 MCP TOOLS</small><h1>AXIOM</h1>
+<p>Give an agent a local way to check a claim, run a simulation and replay evidence.</p>
+<nav><a href="https://github.com/1theone1-web/AXIOM/tree/main/examples">Connect an agent</a><a href="https://github.com/1theone1-web/AXIOM/blob/main/llms.txt">Tool index</a><a href="https://github.com/1theone1-web/AXIOM/tree/main/experiments/lean-v3">Proof reports</a></nav>
+<section><label for="cases">Explore an example</label><select id="cases"></select><pre id="request"></pre><b id="verdict"></b><p id="scope"></p><small>Examples show expected results. Run the MCP client to reproduce them.</small></section>
+<p>Start with health_check. An inconclusive result leaves the question open. Verify a proof locally before trusting it.</p>
+<script type="application/json" id="data">[
+ {"question":"Can I add mass and acceleration to obtain force?","tool":"check_dimensions","arguments":{"equation":"F=m+a","bindings":{"F":"N","m":"kg","a":"m/s^2"}},"status":"DIMENSION_MISMATCH","limit":"Matching dimensions would not validate a law."},
+ {"question":"Does the proposed square expansion omit a term?","tool":"audit_identities","arguments":{"identities":["(x+y)^2=x^2+y^2"]},"status":"REFUTED","limit":"Inspect the integer counterexample."},
+ {"question":"Is this polynomial expansion exact?","tool":"audit_identities","arguments":{"identities":["(x+y)^2=x^2+2*x*y+y^2"]},"status":"PROVED","limit":"Exact integer expansion only."},
+ {"question":"What is 100 metres divided by 10 seconds?","tool":"quantity","arguments":{"op":"div","a":"100 m","b":"10 s"},"status":"COMPUTED","value":10,"limit":"Numerical result in m/s."},
+ {"question":"Do two methods agree on squaring [1,2]?","tool":"interval_verify","arguments":{"op":"sqr","a":[1,2]},"status":"MATCH","requires":"arb","limit":"Both bounds should be [1,4]."},
+ {"question":"Is log(2) below 0.7?","tool":"leancert_check","arguments":{"query":"log2"},"status":"PROVED","requires":"full","limit":"Require LOCAL_KERNEL and audit the axiom list."}
+]
+</script>
+<script>const items=JSON.parse(document.querySelector('#data').textContent),menu=document.querySelector('select');items.forEach(c=>menu.add(new Option(c.question)));function show(){const c=items[menu.selectedIndex];document.querySelector('pre').textContent=JSON.stringify({name:c.tool,arguments:c.arguments},null,2);document.querySelector('#verdict').textContent=c.status;document.querySelector('#scope').textContent=c.limit}menu.onchange=show;show()</script></html>

@@ -68,8 +68,10 @@ cargo test --locked -j 3
 if [[ $backend != *-core ]]; then
  if [[ $backend == alpine ]];then (cd runtime && bash setup)
  else (cd runtime && bash setup-native "$arch");fi
+ if [[ ${AXIOM_SCIENCE_ONLY:-0} != 1 ]]; then
  node smoke.mjs
  node proof-test.mjs
+ fi
  node interval-test.mjs
  python3 audit/test_li_mpfr.py
 fi

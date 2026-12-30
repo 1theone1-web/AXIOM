@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite AXIOM and specify the commit and engine versions used."
+title: "AXIOM"
+type: software
+authors:
+  - name: "THE ONE"
+repository-code: "https://github.com/1theone1-web/AXIOM"
+license: Apache-2.0

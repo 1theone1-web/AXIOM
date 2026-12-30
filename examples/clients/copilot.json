@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "axiom": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--network=none",
+        "axiom:lite"
+      ],
+      "type": "local",
+      "tools": [
+        "health_check",
+        "quantity",
+        "check_dimensions",
+        "audit_identities"
+      ]
+    }
+  }
+}

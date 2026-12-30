@@ -1,0 +1,8 @@
+[
+ {"question":"Can I add mass and acceleration to obtain force?","tool":"check_dimensions","arguments":{"equation":"F=m+a","bindings":{"F":"N","m":"kg","a":"m/s^2"}},"status":"DIMENSION_MISMATCH","limit":"Matching dimensions would not validate a law."},
+ {"question":"Does the proposed square expansion omit a term?","tool":"audit_identities","arguments":{"identities":["(x+y)^2=x^2+y^2"]},"status":"REFUTED","limit":"Inspect the integer counterexample."},
+ {"question":"Is this polynomial expansion exact?","tool":"audit_identities","arguments":{"identities":["(x+y)^2=x^2+2*x*y+y^2"]},"status":"PROVED","limit":"Exact integer expansion only."},
+ {"question":"What is 100 metres divided by 10 seconds?","tool":"quantity","arguments":{"op":"div","a":"100 m","b":"10 s"},"status":"COMPUTED","value":10,"limit":"Numerical result in m/s."},
+ {"question":"Do two methods agree on squaring [1,2]?","tool":"interval_verify","arguments":{"op":"sqr","a":[1,2]},"status":"MATCH","requires":"arb","limit":"Both bounds should be [1,4]."},
+ {"question":"Is log(2) below 0.7?","tool":"leancert_check","arguments":{"query":"log2"},"status":"PROVED","requires":"full","limit":"Require LOCAL_KERNEL and audit the axiom list."}
+]

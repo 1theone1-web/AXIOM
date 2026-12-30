@@ -1,0 +1,23 @@
+name: AXIOM discovery
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lite:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash test-platform.sh
+      - run: docker build --build-arg AXIOM_PROFILE=lite -t axiom:lite .
+      - run: node examples/run.mjs docker run --rm -i --network=none axiom:lite

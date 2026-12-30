@@ -1,3 +1,7 @@
+## Agent Discovery V1
+
+Added agent instructions and trust semantics, a tool index, six MCP examples with replay, six client templates, experimental Docker profiles, an OCI registry draft, an optional CI template, citation and Apache-2.0 licensing. Credits include Taz for design and report review. The MCP tool count remains 28.
+
 ## Replay v3
 
 Separate proof completion from measurement equality, distinguish cross-architecture verification, return structured proof timeouts and exchange untrusted reviewer bundles offline. Certificate v2 remains readable.

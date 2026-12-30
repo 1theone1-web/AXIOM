@@ -90,7 +90,7 @@ fn audit_script(script: &str, args: &[&str]) -> String {
 }
 #[tool_router]
 impl Lab {
-    #[tool(description = "Probe eight isolated workers with Doctor, wall time, peak RSS and an Arb arithmetic check. Live snapshot only.")]
+    #[tool(description = "Start here before choosing an engine. A missing worker limits that path only. Probe eight isolated workers with Doctor, wall time, peak RSS and an Arb arithmetic check. Live snapshot only.")]
     fn health_check(&self) -> String {
         let raw=audit_script("research.py",&["health_check","{}"]);
         let Ok(mut v)=serde_json::from_str::<Value>(&raw) else {return err()};
@@ -98,42 +98,42 @@ impl Lab {
         v["arb_probe"]=arb;
         v.to_string()
     }
-    #[tool(description = "Central differences ranked by impact for specified absolute perturbations. fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
+    #[tool(description = "Use for local parameter ranking, not global sensitivity. Central differences ranked by impact for specified absolute perturbations. fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
     fn sensitivity_scan(&self, Parameters(p): Parameters<Scan>) -> String {
         let input=json!({"model":p.model,"x":p.x,"y":p.y,"delta_x":p.delta_x,"delta_y":p.delta_y,"tolerance":p.tolerance}).to_string();
         if input.len()>64000{return err()}
         audit_script("research.py",&["sensitivity_scan",&input])
     }
-    #[tool(description = "Check nine grid points against decimal reference and absolute output tolerance (required). fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
+    #[tool(description = "Use for sampled stability, not a continuous bound. Check nine grid points against decimal reference and absolute output tolerance (required). fall: x gravity m/s², y seconds. equilibrium: x total mol, y K. delta_x and delta_y positive absolute steps.")]
     fn robustness_check(&self, Parameters(p): Parameters<Scan>) -> String {
         let input=json!({"model":p.model,"x":p.x,"y":p.y,"delta_x":p.delta_x,"delta_y":p.delta_y,"tolerance":p.tolerance}).to_string();
         if input.len()>64000{return err()}
         audit_script("research.py",&["robustness_check",&input])
     }
-    #[tool(description = "JSON line, scatter or heatmap. x coordinates, series rows, labels per row, x_label and y_label including units.")]
+    #[tool(description = "Use for display only, never as proof. JSON line, scatter or heatmap. x coordinates, series rows, labels per row, x_label and y_label including units.")]
     fn plot_spec(&self, Parameters(p): Parameters<Chart>) -> String {
         let input=json!({"kind":p.kind,"x":p.x,"series":p.series,"labels":p.labels,"x_label":p.x_label,"y_label":p.y_label}).to_string();
         if input.len()>64000{return err()}
         audit_script("research.py",&["plot_spec",&input])
     }
-    #[tool(description = "ucon physical quantities. op parse or constant needs a only, e.g. G. add/sub/mul/div/convert/compatible need a and b, e.g. 100 m and 10 s. For convert give target unit in b.")]
+    #[tool(description = "Use for physical units. Measurement uncertainty is not an interval guarantee. ucon physical quantities. op parse or constant needs a only, e.g. G. add/sub/mul/div/convert/compatible need a and b, e.g. 100 m and 10 s. For convert give target unit in b.")]
     fn quantity(&self, Parameters(p): Parameters<Units>) -> String {
         let input=json!({"op":p.op,"a":p.a,"b":p.b}).to_string();
         if input.len()>512{return err()}
         audit_script("units.py",&["quantity",&input])
     }
-    #[tool(description = "Check dimensions only, e.g. equation F=m*a with bindings F:N, m:kg, a:m/s^2. Operators + - * / ^ and integer exponents. No physical proof.")]
+    #[tool(description = "Check before physics calculations. Consistency cannot validate a law. Check dimensions only, e.g. equation F=m*a with bindings F:N, m:kg, a:m/s^2. Operators + - * / ^ and integer exponents. No physical proof.")]
     fn check_dimensions(&self, Parameters(p): Parameters<Formula>) -> String {
         let input=json!({"equation":p.equation,"bindings":p.bindings}).to_string();
         if input.len()>4096{return err()}
         audit_script("units.py",&["check_dimensions",&input])
     }
-    #[tool(description = "Run installed LeanCert on a Li run ID or fixed query: log2, root2, integral, interval, tail. Returns proof text and axiom audit. No arbitrary source.")]
+    #[tool(description = "Require LOCAL_KERNEL for proof. A timeout is inconclusive. Run installed LeanCert on a Li run ID or fixed query: log2, root2, integral, interval, tail. Returns proof text and axiom audit. No arbitrary source.")]
     fn leancert_check(&self, Parameters(p): Parameters<Question>) -> String {
         if !matches!(p.query.as_str(),"log2"|"root2"|"integral"|"interval"|"tail") && !(p.query.len()==64 && p.query.bytes().all(|c| c.is_ascii_hexdigit())){return err()}
         audit_script("leancert_check.py",&[&p.query])
     }
-    #[tool(description = "Compare maryada binary64 interval bounds against 256-bit Arb. op add/sub/mul/div requires a and b; sqr/sqrt requires a only. Each interval is [lower,upper].")]
+    #[tool(description = "Check supported interval operations. MATCH is endpoint agreement only. Compare maryada binary64 interval bounds against 256-bit Arb. op add/sub/mul/div requires a and b; sqr/sqrt requires a only. Each interval is [lower,upper].")]
     fn interval_verify(&self, Parameters(p): Parameters<Bounds>) -> String {
         let mut result=intervals::verify(&p.op,p.a,p.b);
         result["summary_ar"]=json!(match result["status"].as_str(){
@@ -151,24 +151,24 @@ impl Lab {
         });
         result.to_string()
     }
-    #[tool(description = "Periodic Wilson SU(2) pilot in 3+1 Euclidean dimensions. space 4 or 6, time 8 or 12, beta 0..3, seed u32, warmup 0..400, samples 32..256 multiple of 8, stride 1..4, hot boolean. Exploratory correlators only.")]
+    #[tool(description = "Use for finite lattice studies, not a continuum mass gap. Periodic Wilson SU(2) pilot in 3+1 Euclidean dimensions. space 4 or 6, time 8 or 12, beta 0..3, seed u32, warmup 0..400, samples 32..256 multiple of 8, stride 1..4, hot boolean. Exploratory correlators only.")]
     fn su2_lattice(&self, Parameters(p): Parameters<Gauge>) -> String {
         let input=json!({"space":p.space,"time":p.time,"beta":p.beta,"seed":p.seed,"warmup":p.warmup,
                          "samples":p.samples,"stride":p.stride,"hot":p.hot}).to_string();
         audit_script("su2.py",&[&input])
     }
-    #[tool(description = "Paired SU(2) signal study: unsmeared vs four spatial APE steps on identical configurations, autocorrelation and plateau diagnostics. Same inputs as su2_lattice.")]
+    #[tool(description = "Compare operators, not independent samples. Paired SU(2) signal study: unsmeared vs four spatial APE steps on identical configurations, autocorrelation and plateau diagnostics. Same inputs as su2_lattice.")]
     fn su2_signal(&self, Parameters(p): Parameters<Gauge>) -> String {
         let input=json!({"space":p.space,"time":p.time,"beta":p.beta,"seed":p.seed,"warmup":p.warmup,
                          "samples":p.samples,"stride":p.stride,"hot":p.hot}).to_string();
         audit_script("su2_signal.py",&[&input])
     }
-    #[tool(description = "Two-operator SU(2) GEVP with block jackknife. query is a local su2_signal raw_sha256 or followup. No continuum claim.")]
+    #[tool(description = "Use after su2_signal. A plateau is a candidate. Two-operator SU(2) GEVP with block jackknife. query is a local su2_signal raw_sha256 or followup. No continuum claim.")]
     fn su2_gevp(&self, Parameters(p): Parameters<Question>) -> String {
         if p.query!="followup" && (p.query.len()!=64 || !p.query.bytes().all(|c|c.is_ascii_hexdigit())) {return err();}
         audit_script("gevp.py",&[&p.query])
     }
-    #[tool(description = "Repeat interval_verify, su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
+    #[tool(description = "Use for saved lab reports including quantity, dimensions, scans, plot_spec and LeanCert. Check trust separately. Repeat interval_verify, su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
     fn replay_lab(&self, Parameters(p): Parameters<Replay>) -> String {
         if p.certificate.len()>512000 {return err();}
         let Ok(old)=serde_json::from_str::<Value>(&p.certificate) else {return err()};
@@ -231,39 +231,39 @@ impl Lab {
         let same=evidence::equivalent(&old,&actual);
         json!({"status":if same{"MATCH"}else{"MISMATCH"},"matches":same,"scope":"recomputed report only"}).to_string()
     }
-    #[tool(description = "Check 1..24 explicit integer polynomial equalities in x,y,z,t by exact expansion. Cross-check counterexamples by direct substitution. No Lean or paper-wide verdict.")]
+    #[tool(description = "Use for batches. Expansion does not prove arbitrary analytic identities. Check 1..24 explicit integer polynomial equalities in x,y,z,t by exact expansion. Cross-check counterexamples by direct substitution. No Lean or paper-wide verdict.")]
     fn audit_identities(&self, Parameters(p): Parameters<Claims>) -> String {
         if !(1..=24).contains(&p.identities.len()) || p.identities.iter().any(|q|q.len()>256) {return err();}
         let input=json!({"identities":p.identities}).to_string();
         audit_script("lab.py", &["audit_identities",&input])
     }
-    #[tool(description = "Diagnose finite refinement trends. Supply 4..128 positive strictly decreasing step sizes, values, absolute tolerance, optional absolute error bounds and optional target. Never proves a limit.")]
+    #[tool(description = "Use for refinement data, not a rigorous error certificate. Diagnose finite refinement trends. Supply 4..128 positive strictly decreasing step sizes, values, absolute tolerance, optional absolute error bounds and optional target. Never proves a limit.")]
     fn analyze_convergence(&self, Parameters(p): Parameters<Series>) -> String {
         if !(4..=128).contains(&p.steps.len()) || p.values.len()!=p.steps.len() ||
            p.errors.as_ref().is_some_and(|e|e.len()!=p.steps.len()) {return err();}
         let input=json!({"steps":p.steps,"values":p.values,"errors":p.errors,"tolerance":p.tolerance,"target":p.target}).to_string();
         audit_script("lab.py", &["analyze_convergence",&input])
     }
-    #[tool(description = "Independently recompute Li 1..100 with directed MPFR constants and integer interval arithmetic. query = audit_li directory ID. Verifies containment only, not Lean or provenance.")]
+    #[tool(description = "Use for independent numeric containment, not proof of RH. Independently recompute Li 1..100 with directed MPFR constants and integer interval arithmetic. query = audit_li directory ID. Verifies containment only, not Lean or provenance.")]
     fn verify_li_mpfr(&self, Parameters(p): Parameters<Question>) -> String {
         if p.query.len()!=64 || !p.query.bytes().all(|c| c.is_ascii_hexdigit()) {
             return json!({"status":"INVALID_ID"}).to_string();
         }
         audit_script("li_mpfr.py", &[&p.query])
     }
-    #[tool(description = "Independently verify Li intervals and Lean. query is the 64 digit hex audit run ID")]
+    #[tool(description = "Use for a local audit only. Requires Lean. Independently verify Li intervals and Lean. query is the 64 digit hex audit run ID")]
     fn verify_li(&self, Parameters(p): Parameters<Question>) -> String {
         if p.query.len() != 64 || !p.query.bytes().all(|c| c.is_ascii_hexdigit()) {
             return json!({"status":"INVALID_ID"}).to_string();
         }
         audit_script("verify.py", &[&p.query])
     }
-    #[tool(description = "Compute Li 1..100 with Arb and compare Maslanka")]
+    #[tool(description = "Use for finite Li tables only. Never infer RH. Compute Li 1..100 with Arb and compare Maslanka")]
     fn audit_li(&self) -> String {
         audit_script("run.py", &[])
     }
     #[tool(
-        description = "Prove or refute a polynomial identity over integers, degree <=32, up to 4 variables, extended mode uses exact expansion. Example: Prove (x+1)^2=x^2+2x+1. Arabic supported."
+        description = "Check the reported method before naming Lean. Prove or refute a polynomial identity over integers, degree <=32, up to 4 variables, extended mode uses exact expansion. Example: Prove (x+1)^2=x^2+2x+1. Arabic supported."
     )]
     fn prove_identity(&self, Parameters(p): Parameters<Question>) -> String {
         let result = proof::solve(&self.dir, &p.query);
@@ -273,7 +273,7 @@ impl Lab {
         result.to_string()
     }
     #[tool(
-        description = "Recheck the complete JSON certificate from prove_identity as a string. Never executes supplied code."
+        description = "Use the entire original report; edited fields can invalidate it. Recheck the complete JSON certificate from prove_identity as a string. Never executes supplied code."
     )]
     fn replay_certificate(&self, Parameters(p): Parameters<Replay>) -> String {
         let Ok(v) = serde_json::from_str::<Value>(&p.certificate) else {
@@ -292,7 +292,7 @@ impl Lab {
         json!({"verified":verified,"status":if verified{"VERIFIED"}else if actual["status"]=="INCONCLUSIVE"{"INCONCLUSIVE"}else{"REJECTED"}}).to_string()
     }
     #[tool(
-        description = "Isolated engine: symengine n=1..40 expand (x+1)^n, mujoco n=1..10000 ms fall, cantera n=300..3000 K air density, rdkit n=1..118 atomic weight, lean n=0 proof n+0=n"
+        description = "Use for a fixed probe, not arbitrary model input. Isolated engine: symengine n=1..40 expand (x+1)^n, mujoco n=1..10000 ms fall, cantera n=300..3000 K air density, rdkit n=1..118 atomic weight, lean n=0 proof n+0=n"
     )]
     fn scientific_engine(&self, Parameters(p): Parameters<Engine>) -> String {
         if !matches!(p.engine.as_str(),"lean"|"rdkit"|"symengine"|"cantera"|"mujoco"){return err()}
@@ -303,11 +303,11 @@ impl Lab {
             evidence::record(&self.dir, v).to_string()
         }
     }
-    #[tool(description = "Recompute a saved evidence object from scientific_engine, equilibrium or run_experiment. Pass evidence as a JSON string. MATCH means reproducible only.")]
+    #[tool(description = "Use saved evidence, not a session run ID. Recompute a saved evidence object from scientific_engine, equilibrium or run_experiment. Pass evidence as a JSON string. MATCH means reproducible only.")]
     fn replay_run(&self, Parameters(p): Parameters<Replay>) -> String {
         evidence::replay(self,&p.certificate).map(|v|v.to_string()).unwrap_or_else(err)
     }
-    #[tool(description = "Create free fall world in vacuum, gravity 0 to 100 m/s²")]
+    #[tool(description = "Call before run_experiment; keep the same MCP session. Create free fall world in vacuum, gravity 0 to 100 m/s²")]
     fn create_world(&self, Parameters(p): Parameters<World>) -> String {
         let mut d = self.data.lock().unwrap();
         if !(0.0..=100.).contains(&p.gravity_m_s2) || d.worlds.len() >= 1000 {
@@ -318,7 +318,7 @@ impl Lab {
         json!({"world_id":i}).to_string()
     }
     #[tool(
-        description = "Bullet free fall from rest for 0.001 to 60 seconds. Returns vertical velocity."
+        description = "Return simulated velocity, not an observation of nature. Bullet free fall from rest for 0.001 to 60 seconds. Returns vertical velocity."
     )]
     fn run_experiment(&self, Parameters(p): Parameters<Run>) -> String {
         let Some(g) = self.data.lock().unwrap().worlds.get(p.world_id).copied() else {
@@ -339,7 +339,7 @@ impl Lab {
         self.save(json!({"engine":"Bullet","world_id":p.world_id,"gravity_m_s2":g,"time_s":t,"value":b,"unit":"m/s","assumptions":["vacuum","rest","constant gravity"],"step_delta":(a-b).abs(),"analytic_error":(b+g*t).abs()}))
     }
     #[tool(
-        description = "Ideal isomer equilibrium A to B, K=B/A, constant temperature. Returns B in mol."
+        description = "Use for ideal isomer mixtures, not general reactions. Ideal isomer equilibrium A to B, K=B/A, constant temperature. Returns B in mol."
     )]
     fn equilibrium(&self, Parameters(p): Parameters<Chem>) -> String {
         let (n, k) = (p.total_mol, p.k_eq);
@@ -353,14 +353,14 @@ impl Lab {
         }
         self.save(json!({"engine":"ideal_AB","total_mol":n,"k_eq":k,"a_mol":a,"value":b,"unit":"mol","quantity":"B","assumptions":["ideal","closed","1:1","fixed temperature"],"balance_error":(a+b-n).abs()}))
     }
-    #[tool(description = "Read a simulation result by session run_id")]
+    #[tool(description = "Use within the originating session only. Read a simulation result by session run_id")]
     fn observe_state(&self, Parameters(p): Parameters<Id>) -> String {
         self.get(p.run_id)
             .map(|v| v.to_string())
             .unwrap_or_else(err)
     }
     #[tool(
-        description = "Check polynomial identity with GiNaC and Z3. Integer coefficient arrays low degree first, max 9 each."
+        description = "Use for coefficient arrays. For text use prove_identity. Check polynomial identity with GiNaC and Z3. Integer coefficient arrays low degree first, max 9 each."
     )]
     fn verify_equation(&self, Parameters(p): Parameters<Math>) -> String {
         let (a, b) = (p.left, p.right);
@@ -384,7 +384,7 @@ impl Lab {
         json!({"source_type":"symbolic_exact","engines":["GiNaC","Z3"],"identity":exact==1,"domain":"real"}).to_string()
     }
     #[tool(
-        description = "Screen two predictions in result units against one simulated run. Optional Gaussian sigma and prior_h1 enable Bayes. No blind acceptance."
+        description = "Use simulated evidence once. ModelMismatch challenges both predictions. Screen two predictions in result units against one simulated run. Optional Gaussian sigma and prior_h1 enable Bayes. No blind acceptance."
     )]
     fn test_hypothesis(&self, Parameters(p): Parameters<Test>) -> String {
         let Some(v) = self.get(p.run_id) else {
@@ -437,7 +437,7 @@ impl Lab {
         };
         json!({"posterior":posterior,"sigma":p.sigma,"prior_h1":p.prior_h1.unwrap_or(0.5),"state":format!("{state:?}"),"errors":errors,"within_tolerance":errors.map(|e|e<=p.tolerance),"source_type":"numerical_simulation","accepted":false}).to_string()
     }
-    #[tool(description = "Save one simulation as a candidate only, never an empirical discovery")]
+    #[tool(description = "Writes locally. Only use when persistence is requested. Save one simulation as a candidate only, never an empirical discovery")]
     fn save_discovery(&self, Parameters(p): Parameters<Id>) -> String {
         let Some(v) = self.get(p.run_id) else {
             return err();

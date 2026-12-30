@@ -1,0 +1,52 @@
+# AXIOM
+
+Local MCP server for scientific checks and reproducible experiments. Start with health_check. Use only available engines and report the scope of each result.
+
+| Result | How to use it |
+|---|---|
+| PROVED | Cite the exact claim and method. For LeanCert require LOCAL_KERNEL and check the axioms. |
+| CROSS_PLATFORM_REVERIFIED | A fresh local proof agrees across reported architectures. Reviewer identity remains unauthenticated. |
+| INCONCLUSIVE | Name the missing evidence or timeout. Do not infer rejection or retry blindly. |
+| MODEL_MISMATCH / ModelMismatch | Both predictions may be inadequate. Examine residuals and assumptions. |
+| INVALID_RUN | Exclude the run from inference. Diagnose input or worker failures. |
+
+REFUTED requires a witness or supporting evidence. REPORTED_EXTERNAL is unverified. A matching digest alone does not authenticate a sender.
+
+## Entry points
+
+- [README](https://github.com/1theone1-web/AXIOM/blob/main/README.md)
+- [Setup and examples](https://github.com/1theone1-web/AXIOM/blob/main/examples/README.md)
+- [Agent guide](https://github.com/1theone1-web/AXIOM/blob/main/AGENTS.md)
+- [Agent skill](https://github.com/1theone1-web/AXIOM/blob/main/skill/SKILL.md)
+- [Review reports](https://github.com/1theone1-web/AXIOM/blob/main/experiments/lean-v3/README.md)
+
+## MCP tools
+
+- health_check — Live Doctor probe of eight workers and an Arb check
+- sensitivity_scan — Rank two local perturbations
+- robustness_check — Evaluate a nine-point grid against a reference
+- plot_spec — Export labeled JSON for line, scatter or heatmap plots
+- quantity — Unit conversions, arithmetic and physical constants
+- check_dimensions — Test equation dimensions
+- leancert_check — Check finite bound tables or fixed LeanCert goals
+- create_world — Create a vacuum free-fall world with specified `gravity_m_s2`
+- run_experiment — Run Bullet simulation for `time_s`, recording analytic & step deltas
+- observe_state — Retrieve a recorded run result by `run_id`
+- equilibrium — Ideal closed 1:1 `A <-> B` chemical equilibrium given external `k_eq` and `total_mol`
+- verify_equation — Check integer polynomial identity (degree 0–8) via GiNaC + Z3
+- scientific_engine — Call isolated `symengine`, `lean`, `mujoco`, `cantera`, or `rdkit` worker
+- prove_identity — Lean path for one integer variable through degree 8. Exact expansion fallback for up to four variables through degree 32
+- replay_certificate — Recompute a proof or expansion certificate and compare its contents
+- test_hypothesis — Compare two predictions against a run (Gaussian Bayesian update with `sigma`, `prior_h1`, `tolerance`; prevents duplicate evidence weighting)
+- save_discovery — Persist a candidate discovery locally (never claims universal proof)
+- interval_verify — Compare maryada 0.3.1 against 256-bit FLINT/Arb endpoint bounds
+- replay_run — Recompute a saved evidence object in fresh session state
+- audit_identities — Check up to 24 polynomial equations and test counterexamples by substitution
+- analyze_convergence — Check finite refinement trends, uncertainty bounds and target agreement
+- replay_lab — Repeat a lab report and compare its contents
+- audit_li — Compute 100 Li intervals at 384 bits and compare 16 published entries
+- verify_li — Cross-check at 512 bits using a second formula and recheck the Lean file
+- verify_li_mpfr — Recompute Li 1–100 without Arb or binary64 and check [exact decimal containment](https://github.com/1theone1-web/AXIOM/blob/main/docs/LI-MPFR.md)
+- su2_lattice — Simulate periodic Wilson SU(2) in three spatial dimensions and Euclidean time
+- su2_signal — Compare raw and spatially smoothed operators on identical configurations
+- su2_gevp — Analyze two-operator correlation matrices and check candidate mass plateaus

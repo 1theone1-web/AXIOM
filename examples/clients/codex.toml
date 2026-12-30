@@ -1,0 +1,4 @@
+[mcp_servers.axiom]
+command = "docker"
+args = ["run", "--rm", "-i", "--network=none", "axiom:lite"]
+tool_timeout_sec = 320
