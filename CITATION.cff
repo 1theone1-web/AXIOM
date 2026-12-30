@@ -1,5 +1,8 @@
 cff-version: 1.2.0
 message: "Please cite AXIOM and specify the commit and engine versions used."
+version: "0.1.0"
+date-released: 2026-12-30
+url: "https://github.com/1theone1-web/AXIOM/releases/tag/v0.1.0"
 title: "AXIOM"
 type: software
 authors:

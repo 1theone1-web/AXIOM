@@ -1,9 +1,14 @@
-name: AXIOM discovery
+name: AXIOM Lite
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish tested images to GHCR
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -11,13 +16,52 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: bash test-platform.sh
-      - run: docker build --build-arg AXIOM_PROFILE=lite -t axiom:lite .
-      - run: node examples/run.mjs docker run --rm -i --network=none axiom:lite
+      - name: Build Lite including cargo test, units-test and research-test
+        run: docker build --progress=plain --build-arg AXIOM_PROFILE=lite -t axiom:lite .
+      - run: docker image inspect axiom:lite --format '{{.Size}} bytes'
+      - run: time node examples/run.mjs docker run --rm -i --network=none axiom:lite
+      - if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        run: docker save axiom:lite | gzip > lite.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: lite-${{ matrix.arch }}
+          path: lite.tar.gz
+          retention-days: 1
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: lite
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: ghcr.io/1theone1-web/axiom-lite
+    steps:
+      - uses: actions/download-artifact@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested artifacts and record manifest digest
+        run: |
+          set -eu
+          for arch in amd64 arm64; do
+            docker load -i "lite-$arch/lite.tar.gz"
+            test "$(docker inspect axiom:lite --format '{{.Architecture}}')" = "$arch"
+            docker tag axiom:lite "$IMAGE:$GITHUB_SHA-$arch"
+            docker push "$IMAGE:$GITHUB_SHA-$arch"
+          done
+          docker buildx imagetools create -t "$IMAGE:0.1.1" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+          docker buildx imagetools inspect "$IMAGE:0.1.1" >> "$GITHUB_STEP_SUMMARY"

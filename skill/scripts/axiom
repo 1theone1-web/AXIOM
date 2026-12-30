@@ -1,11 +1,12 @@
 #!/bin/sh
-cd "$HOME/.buddy/work/AXIOM-Buddy/core" || exit 1
+case "$0" in /*) self=$0 ;; *) self=$(realpath "$0") ;; esac
+cd "${AXIOM_HOME:-$HOME/.local/share/axiom}/core" || exit 1
 case "$1" in
  doctor) shift; exec python3 doctor.py "$@";;
  path) pwd;;
  start) if ! curl -fsS http://127.0.0.1:38472/health 2>/dev/null; then
  node -e 'require("node:child_process").spawn(process.execPath,["mcp-http.mjs"],{detached:true,stdio:"ignore"}).unref()'
  curl --retry 3 --retry-connrefused -fsS http://127.0.0.1:38472/health; fi;;
- stdio) exec target/debug/axiom-core;;
- *) "$HOME/.agents/skills/axiom/scripts/axiom" start >/dev/null 2>&1 || exit 1; exec node mcp-client.mjs "$@";;
+ stdio) exec "target/${AXIOM_BUILD_PROFILE:-debug}/axiom-core";;
+ *) "$self" start >/dev/null 2>&1 || exit 1; exec node mcp-client.mjs "$@";;
 esac

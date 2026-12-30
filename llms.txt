@@ -20,33 +20,174 @@ REFUTED requires a witness or supporting evidence. REPORTED_EXTERNAL is unverifi
 - [Agent skill](https://github.com/1theone1-web/AXIOM/blob/main/skill/SKILL.md)
 - [Review reports](https://github.com/1theone1-web/AXIOM/blob/main/experiments/lean-v3/README.md)
 
-## MCP tools
+## Choose by input and evidence
 
-- health_check — Live Doctor probe of eight workers and an Arb check
-- sensitivity_scan — Rank two local perturbations
-- robustness_check — Evaluate a nine-point grid against a reference
-- plot_spec — Export labeled JSON for line, scatter or heatmap plots
-- quantity — Unit conversions, arithmetic and physical constants
-- check_dimensions — Test equation dimensions
-- leancert_check — Check finite bound tables or fixed LeanCert goals
-- create_world — Create a vacuum free-fall world with specified `gravity_m_s2`
-- run_experiment — Run Bullet simulation for `time_s`, recording analytic & step deltas
-- observe_state — Retrieve a recorded run result by `run_id`
-- equilibrium — Ideal closed 1:1 `A <-> B` chemical equilibrium given external `k_eq` and `total_mol`
-- verify_equation — Check integer polynomial identity (degree 0–8) via GiNaC + Z3
-- scientific_engine — Call isolated `symengine`, `lean`, `mujoco`, `cantera`, or `rdkit` worker
-- prove_identity — Lean path for one integer variable through degree 8. Exact expansion fallback for up to four variables through degree 32
-- replay_certificate — Recompute a proof or expansion certificate and compare its contents
-- test_hypothesis — Compare two predictions against a run (Gaussian Bayesian update with `sigma`, `prior_h1`, `tolerance`; prevents duplicate evidence weighting)
-- save_discovery — Persist a candidate discovery locally (never claims universal proof)
-- interval_verify — Compare maryada 0.3.1 against 256-bit FLINT/Arb endpoint bounds
-- replay_run — Recompute a saved evidence object in fresh session state
-- audit_identities — Check up to 24 polynomial equations and test counterexamples by substitution
-- analyze_convergence — Check finite refinement trends, uncertainty bounds and target agreement
-- replay_lab — Repeat a lab report and compare its contents
-- audit_li — Compute 100 Li intervals at 384 bits and compare 16 published entries
-- verify_li — Cross-check at 512 bits using a second formula and recheck the Lean file
-- verify_li_mpfr — Recompute Li 1–100 without Arb or binary64 and check [exact decimal containment](https://github.com/1theone1-web/AXIOM/blob/main/docs/LI-MPFR.md)
-- su2_lattice — Simulate periodic Wilson SU(2) in three spatial dimensions and Euclidean time
-- su2_signal — Compare raw and spatially smoothed operators on identical configurations
-- su2_gevp — Analyze two-operator correlation matrices and check candidate mass plateaus
+Use verify_equation for coefficient vectors, prove_identity for one textual claim and audit_identities for a batch. Use replay_certificate for proof reports, replay_run for the evidence field from a simulation, and replay_lab for a supported lab report. Serialize each supplied object once as a JSON string. Replace placeholders and session IDs before calling. Outputs show selected fields, not complete certificates. Examples assume the required workers are installed.
+
+## health_check
+Use: Probe available workers first.
+Limit: Lite may have only three. Check Arb separately and test LeanCert directly.
+Input: `{}`
+Output: `{"available":3,"status":"DEGRADED"}`
+
+## verify_equation
+Use: Compare coefficient arrays, lowest degree first.
+Limit: Integer polynomials through degree eight. No Lean certificate.
+Input: `{"left":[1,2],"right":[1,2,0]}`
+Output: `{"identity":true}`
+
+## prove_identity
+Use: Check one integer identity from text.
+Limit: Inspect method. Multivariate expansion does not imply Lean.
+Input: `{"query":"prove (x-2)^3=x^3-6*x^2+12*x-8"}`
+Output: `{"status":"PROVED"}`
+
+## audit_identities
+Use: Check up to 24 identities and seek counterexamples.
+Limit: Polynomial expansion only. No transcendental functions.
+Input: `{"identities":["(x+y)^2=x^2+y^2"]}`
+Output: `{"status":"REFUTED"}`
+
+## replay_certificate
+Use: Recheck a prove_identity certificate.
+Limit: Supply the whole report, not just the expression.
+Input: `{"certificate":"<proof JSON>"}`
+Output: `{"status":"VERIFIED"}`
+
+## replay_run
+Use: Recompute one saved simulation.
+Limit: A match does not validate the physical assumptions.
+Input: `{"certificate":"<result.evidence JSON>"}`
+Output: `{"status":"MATCH"}`
+
+## replay_lab
+Use: Replay lab reports or LeanCert evidence.
+Limit: Use the full report. LeanCert has separate V3 judgments including EXACT_MATCH.
+Input: `{"certificate":"<quantity report JSON>"}`
+Output: `{"status":"MATCH"}`
+
+## quantity
+Use: Convert or combine measured quantities.
+Limit: Uncertainty is not a rigorous enclosure.
+Input: `{"op":"div","a":"100 m","b":"10 s"}`
+Output: `{"value":10,"status":"COMPUTED"}`
+
+## check_dimensions
+Use: Screen equations before numerical work.
+Limit: Unit agreement cannot validate a physical law.
+Input: `{"equation":"F=m*a","bindings":{"F":"N","m":"kg","a":"m/s^2"}}`
+Output: `{"status":"DIMENSIONALLY_CONSISTENT"}`
+
+## interval_verify
+Use: Compare interval endpoints with Arb.
+Limit: Requires Arb for a match. A divisor crossing zero can be inconclusive.
+Input: `{"op":"sqr","a":[1,2]}`
+Output: `{"status":"MATCH"}`
+
+## leancert_check
+Use: Prove a fixed goal or check a Li table.
+Limit: Requires installed dependencies. Accept only a local kernel audit.
+Input: `{"query":"log2"}`
+Output: `{"status":"PROVED"}`
+
+## create_world
+Use: Start a free-fall session.
+Limit: Vacuum and constant gravity only.
+Input: `{"gravity_m_s2":9.81}`
+Output: `{"world_id":0}`
+
+## run_experiment
+Use: Calculate velocity after a chosen time.
+Limit: Pass world_id from this session. Simulated, not measured.
+Input: `{"world_id":0,"time_s":2}`
+Output: `{"unit":"m/s"}`
+
+## observe_state
+Use: Fetch a session result without rerunning.
+Limit: IDs are local to the session.
+Input: `{"run_id":0}`
+Output: `{"run_id":0}`
+
+## equilibrium
+Use: Calculate equilibrium amount of B.
+Limit: Closed ideal A to B system at fixed temperature.
+Input: `{"total_mol":4,"k_eq":3}`
+Output: `{"value":3}`
+
+## scientific_engine
+Use: Run a fixed external worker probe.
+Limit: No arbitrary scripts. Check availability first.
+Input: `{"engine":"rdkit","n":6}`
+Output: `{"status":"OK"}`
+
+## test_hypothesis
+Use: Compare two predictions against run 0 near -19.62 m/s.
+Limit: Only screen each run once. Both models can fail.
+Input: `{"run_id":0,"predictions":[0,1],"tolerance":1}`
+Output: `{"state":"ModelMismatch"}`
+
+## save_discovery
+Use: Persist a simulation candidate on request.
+Limit: Writes locally. It is not evidence of discovery.
+Input: `{"run_id":0}`
+Output: `{"status":"candidate"}`
+
+## sensitivity_scan
+Use: Rank absolute perturbations for fall or equilibrium.
+Limit: Local steps depend on chosen units.
+Input: `{"model":"fall","x":9.81,"y":2,"delta_x":0.1,"delta_y":0.1}`
+Output: `{"status":"COMPUTED"}`
+
+## robustness_check
+Use: Test stability on a nine-point grid.
+Limit: No continuous bound between samples.
+Input: `{"model":"fall","x":9.81,"y":2,"delta_x":0.1,"delta_y":0.1,"tolerance":2}`
+Output: `{"status":"STABLE_ON_GRID"}`
+
+## plot_spec
+Use: Export a labeled plot for a renderer.
+Limit: Visualization alone cannot establish a result.
+Input: `{"kind":"line","x":[1,2],"series":[[3,4]],"labels":["v"],"x_label":"s","y_label":"m/s"}`
+Output: `{"status":"EXPORTED"}`
+
+## analyze_convergence
+Use: Inspect refinement trends.
+Limit: Observed order is not an error bound.
+Input: `{"steps":[1,0.5,0.25,0.125],"values":[4,3.25,3.0625,3.015625],"tolerance":0.01,"target":3}`
+Output: `{"trend":"CONTRACTING"}`
+
+## audit_li
+Use: Generate 100 bounds and compare published entries.
+Limit: 16 reference rows. No Riemann hypothesis proof.
+Input: `{}`
+Output: `{"status":"MATCH"}`
+
+## verify_li
+Use: Recheck saved intervals with a second formula and Lean.
+Limit: Requires local audit files.
+Input: `{"query":"<audit_li directory basename>"}`
+Output: `{"status":"VERIFIED"}`
+
+## verify_li_mpfr
+Use: Check numerical containment independently using MPFR.
+Limit: Shared assumptions remain outside this check.
+Input: `{"query":"<audit_li directory basename>"}`
+Output: `{"status":"CONTAINED"}`
+
+## su2_lattice
+Use: Sample a finite periodic gauge lattice.
+Limit: A pilot cannot establish a continuum mass gap.
+Input: `{"space":4,"time":8,"beta":2.3,"seed":42,"warmup":100,"samples":64,"stride":2,"hot":true}`
+Output: `{"status":"INCONCLUSIVE"}`
+
+## su2_signal
+Use: Compare paired raw and smoothed operators.
+Limit: Paired samples are not independent.
+Input: `{"space":4,"time":8,"beta":2.3,"seed":42,"warmup":100,"samples":64,"stride":2,"hot":true}`
+Output: `{"execution":"OK"}`
+
+## su2_gevp
+Use: Estimate a candidate plateau from saved signals.
+Limit: Requires a local signal hash. No continuum inference.
+Input: `{"query":"<su2_signal raw_sha256>"}`
+Output: `{"status":"INCONCLUSIVE"}`

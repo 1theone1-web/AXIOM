@@ -29,16 +29,16 @@ if [[ $backend == docker ]]; then
  echo 'Start MCP with docker run --rm -i axiom:local'
  exit
 fi
-dest=$HOME/.buddy/work/AXIOM-Buddy
+dest=$HOME/.local/share/axiom
 skill=$HOME/.agents/skills/axiom
 if [[ ${AXIOM_IMAGE_BUILD:-0} != 1 ]]; then
  if [[ "$src" != "$dest" ]]; then
   if [[ -e "$dest" ]];then echo "Existing installation. Run bash $dest/install.sh $*";exit 1;fi
-  mkdir -p "$HOME/.buddy/work"
+  mkdir -p "$HOME/.local/share"
   cp -R "$src" "$dest"
   exec bash "$dest/install.sh" "$@"
  fi
- if [[ -e "$skill" && ! -f "$skill/.axiom-buddy-v1" ]];then echo 'Existing AXIOM skill preserved. Review it before installing.';exit 1;fi
+ if [[ -e "$skill" && ! -f "$skill/.axiom-managed-v1" ]];then echo 'Existing AXIOM skill preserved. Review it before installing.';exit 1;fi
 fi
 admin=()
 if ((EUID!=0)); then admin=(sudo); fi
@@ -85,7 +85,7 @@ python3 audit/test_poly.py
 python3 audit/test_gevp.py
 if [[ ${AXIOM_IMAGE_BUILD:-0} == 1 ]];then exit;fi
 mkdir -p "$HOME/.agents/skills" "$HOME/.claude/skills"
-if [[ ! -e "$skill" ]]; then cp -R "$dest/skill" "$skill"; touch "$skill/.axiom-buddy-v1";fi
+if [[ ! -e "$skill" ]]; then cp -R "$dest/skill" "$skill"; touch "$skill/.axiom-managed-v1";fi
 chmod +x "$skill/scripts/axiom"
 mkdir -p "$HOME/.local/bin"
 if [[ ! -e "$HOME/.local/bin/axiom" && ! -L "$HOME/.local/bin/axiom" ]];then ln -s "$dest/skill/scripts/axiom" "$HOME/.local/bin/axiom";fi

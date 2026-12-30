@@ -64,13 +64,17 @@ def correct(engine, value):
     return abs(value-ref) < (0.01 if engine=='rdkit' else 1e-5)
 
 
+def worker_path(root):
+    profile = 'release' if os.environ.get('AXIOM_BUILD_PROFILE') == 'release' else 'debug'
+    return root/'target'/profile/'axiom-core'
+
 def probe(root, engine, timeout=None):
-    binary = root/'target/debug/axiom-core'
+    binary = worker_path(root)
     missing = prerequisites(root, engine)
     if missing:
         return 'MISSING', ', '.join(missing)
     if not binary.is_file():
-        return 'BLOCKED', 'target/debug/axiom-core'
+        return 'BLOCKED', str(binary.relative_to(root))
     if not shutil.which('prlimit'):
         return 'BLOCKED', 'prlimit'
     size = 4096 if engine=='lean' else 1024

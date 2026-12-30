@@ -47,7 +47,10 @@ Language models are strong at proposing ideas, yet unreliable when forced to do 
 ## Architecture
 
 - **Orchestrator (`core/src/`):** Rust library (`axiom-core`) implementing the state machine, append-only local evidence ledger, resource guard, Bayesian hypothesis update, and `rmcp` MCP server (`stdio` and local HTTP wrapper `core/mcp-http.mjs`).
-- **Isolated Engine Workers (`core/src/isolation.rs`, `core/engines.cpp`, `core/runtime/`):** Each of the eight original workers executes in a separate subprocess communicating via compact JSON with strict timeouts (12s default, 35s for Lean, Z3 5s external / 3s internal) and `RLIMIT_AS` limits (4096 MiB for Lean 4, 1024 MiB for others). A crash (`SIGSEGV`) or timeout (`SIGKILL`) logs `INVALID_RUN` without crashing the MCP server or corrupting the ledger.
+- **Isolated Engine Workers (`core/src/isolation.rs`, `core/engines.cpp`, `core/runtime/`):** Each of the eight original workers executes in a separate subprocess communicating via compact JSON with worker-only timeouts (12s default, 35s for Lean, Z3 5s external / 3s internal) and `RLIMIT_AS` limits (4096 MiB for Lean 4, 1024 MiB for others). A crash (`SIGSEGV`) or timeout (`SIGKILL`) logs `INVALID_RUN` without crashing the MCP server or corrupting the ledger.
+
+**Separate proof processes.** The worker limits above apply to the base Lean checks. LeanCert uses a 260 s tactic deadline or a 150 s table deadline. The HTTP proof and lab replay deadline is 290 s. The proof lock serializes work without imposing the base worker memory cap. See [V3 samples](experiments/lean-v3/) for observed peak child RSS.
+
 - **Portable Agent Skill (`skill/`):** Reusable `SKILL.md` + helper script (`skill/scripts/axiom`) so agents know how to invoke AXIOM, interpret uncertainty, and start the local listener on demand.
 - **On-Demand Lifecycle:** `core/mcp-http.mjs` listens on `http://127.0.0.1:38472/mcp` and automatically closes each idle Rust session after **60 seconds** (pings do not extend the lease) to save battery and memory. Saved evidence remains on disk.
 
@@ -117,7 +120,7 @@ Inputs are finite, ordered binary64 bounds. Decimal input is converted to binary
 
 Rust 1.89 or newer is required. Full installation requires FLINT/Arb headers and runs `node interval-test.mjs`. A core build without Arb still returns maryada results, marked INCONCLUSIVE. To enable cross-checks after installing FLINT, rebuild inside core with `AXIOM_REQUIRE_ARB=1 cargo build --locked`. Keep the build directory with the executable.
 
-## Initial release tests and benchmarks · d1f0acb
+## Archive — initial release tests and benchmarks · d1f0acb
 
 The archived initial results live under [`experiments/results/`](experiments/results/).
 
@@ -180,7 +183,7 @@ bash install.sh
 
 | Host | Automatic choice |
 |---|---|
-| Alpine Linux ARM64, including Buddy | Full, original pinned ARM64 runtime |
+| Alpine Linux ARM64, including mobile Linux | Full, original pinned ARM64 runtime |
 | Alpine Linux x86_64 | Core. Use `--docker` for a full Linux image |
 | Debian 12/13 or Ubuntu 24.04 on x86_64 or ARM64 | Full native Linux setup with a dedicated Python environment |
 | Windows via WSL2 | Run inside a supported Debian or Ubuntu installation |
@@ -188,7 +191,7 @@ bash install.sh
 
 **Options** — `--core` skips optional runtime installation. It retains Bullet, GiNaC, Z3, numerical diagnostics and the Python research lab. The server still lists the same tools. Calls needing absent dependencies can fail or be inconclusive. `--full` requires a supported full backend and never silently selects core. `--docker` builds locally, without publishing an image. Combine any one option with `--dry-run`. Run `bash test-platform.sh` to check installer routing.
 
-Use a current stable Rust toolchain (at least 1.89) from [rustup](https://rustup.rs/) on Debian/Ubuntu, Python 3.11–3.13 and Node 18+. Run as your normal user with sudo available for system packages. Alpine uses its own Rust packages. Allow at least 8 GB for a full installation and more for Docker. The installer copies the checkout to `~/.buddy/work/AXIOM-Buddy`. To retry, run the same command from that directory. Avoid copying a populated runtime or target directory between architectures.
+Use a current stable Rust toolchain (at least 1.89) from [rustup](https://rustup.rs/) on Debian/Ubuntu, Python 3.11–3.13 and Node 18+. Run as your normal user with sudo available for system packages. Alpine uses its own Rust packages. Allow at least 8 GB for a full installation and more for Docker. Older installations remain untouched. If a previous skill occupies the destination, review it before migrating. The installer copies the checkout to `~/.local/share/axiom`. To retry, run the same command from that directory. Avoid copying a populated runtime or target directory between architectures.
 
 The glibc backend uses architecture-specific Lean 4.37.1 archives checked against SHA-256 and pinned Python wheels for SymEngine, MuJoCo, Cantera and RDKit. Worker versions may differ from the Alpine table and are reported per result. Re-run Li audits after upgrading because their source hashes include the Lean launcher and FLINT integration.
 
@@ -271,7 +274,7 @@ Register in your MCP client settings:
 
 Each session closes automatically after 60 seconds of inactivity; expired sessions return HTTP `404` and require a fresh `initialize`.
 
-### 4. Use the Shared Agent Skill (Buddy / OpenCode / Claude Code)
+### 4. Use the Shared Agent Skill
 Copy `skill/` to `~/.agents/skills/axiom` (and optionally symlink `~/.claude/skills/axiom`). Agents with shell access can then run:
 
 ```sh

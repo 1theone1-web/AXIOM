@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('.',import.meta.url)),sessions=new Map();
 mkdirSync(root+'runs',{recursive:true,mode:0o700});
 function open(){
- const key=randomUUID(),child=spawn(root+'target/debug/axiom-core',[],{cwd:root+'runs',detached:true,stdio:['pipe','pipe','inherit']});
+ const key=randomUUID(),child=spawn(root+'target/'+(process.env.AXIOM_BUILD_PROFILE==='release'?'release':'debug')+'/axiom-core',[],{cwd:root+'runs',detached:true,stdio:['pipe','pipe','inherit']});
  const pending=new Map();
  let timer,closed=false;
  function idle(){

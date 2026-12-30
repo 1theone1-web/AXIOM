@@ -1,3 +1,7 @@
+## Agent Discovery packaging follow-up (unreleased)
+
+Experimental multi-stage Docker build and release worker routing, general-purpose installation paths, historical benchmark labels, 28 example inputs and a schema checker. CI and GHCR publishing remain templates pending authorization and live testing.
+
 ## Agent Discovery V1
 
 Added agent instructions and trust semantics, a tool index, six MCP examples with replay, six client templates, experimental Docker profiles, an OCI registry draft, an optional CI template, citation and Apache-2.0 licensing. Credits include Taz for design and report review. The MCP tool count remains 28.

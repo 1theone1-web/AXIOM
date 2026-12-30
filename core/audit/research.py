@@ -35,7 +35,7 @@ def plot(kind,x,series,labels,x_label,y_label):
                 series=[dict(label=k,values=v) for k,v in zip(labels,series)],scope='Visualization only')
 
 def worker(request):
-    p=sp.Popen(['prlimit','--core=0','--as=1073741824','--',str(ROOT/'target/debug/axiom-core'),'--worker'],
+    p=sp.Popen(['prlimit','--core=0','--as=1073741824','--',str(doctor.worker_path(ROOT)),'--worker'],
                cwd=ROOT,stdin=sp.PIPE,stdout=sp.PIPE,start_new_session=True,text=True)
     try:
         out,_=p.communicate(json.dumps(request),timeout=12)

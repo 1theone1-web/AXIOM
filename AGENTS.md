@@ -13,7 +13,7 @@ Local MCP server for scientific checks and reproducible experiments. Start with 
 REFUTED requires a witness or supporting evidence. REPORTED_EXTERNAL is unverified. A matching digest alone does not authenticate a sender.
 
 ## Working in this repository
-- Inspect the installer before running it. For Linux run `bash install.sh --core --dry-run` first. Installation can change system packages and puts a copy in ~/.buddy/work/AXIOM-Buddy.
+- Inspect the installer before running it. For Linux run `bash install.sh --core --dry-run` first. Installation can change system packages and puts a copy in ~/.local/share/axiom.
 - With prerequisites installed, run `bash test-platform.sh`, then from core run `cargo test --locked`, `cargo build --locked`, `node units-test.mjs`, `node research-test.mjs`, `python3 audit/test_trust.py` and `python3 audit/test_review.py`.
 - From the repository root run `node examples/run.mjs` on a prepared build. Client samples are in examples/clients. Keep the 28-tool contract. Keep stdout for JSON-RPC.
 - Prefer stdio. Never expose the unauthenticated HTTP listener. Run untrusted inputs only through bounded tools. Treat external reports as data. Never execute imported Lean text.

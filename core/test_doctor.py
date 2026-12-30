@@ -10,7 +10,7 @@ class Doctor(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
-        self.bin=self.root/'target/debug/axiom-core'
+        self.bin=self.root/'target'/('release' if os.getenv('AXIOM_BUILD_PROFILE')=='release' else 'debug')/'axiom-core'
         self.bin.parent.mkdir(parents=True)
 
     def stub(self,command):
@@ -26,7 +26,7 @@ class Doctor(unittest.TestCase):
     def test_cli_exit_codes(self):
         src=Path(__file__).resolve().parent
         home=self.root/'home'
-        core=home/'.buddy/work/AXIOM-Buddy/core'
+        core=home/'.local/share/axiom/core'
         core.mkdir(parents=True)
         shutil.copy(src/'doctor.py',core)
         (core/'target').symlink_to(self.root/'target',target_is_directory=True)

@@ -31,3 +31,6 @@ core/runtime/**
 !core/runtime/requirements.txt
 !core/vendor/
 !core/vendor/**
+
+!LICENSE
+!NOTICE

@@ -17,6 +17,8 @@ assert.equal(new Set(tools.map(t=>t.name)).size,28);
 const health=await call('health_check',{});
 console.log('health',health.status,health.available,'workers');
 assert.ok(health.workers.find(w=>w.engine==='bullet'&&w.status==='OK'));
+const probe=await call("sensitivity_scan",{model:"fall",x:9.81,y:2,delta_x:.1,delta_y:.1});
+assert.equal(probe.status,"COMPUTED");assert.ok(Math.abs(probe.baseline+19.62)<1e-5);console.log("Bullet scan",probe.baseline);
 for(const c of JSON.parse(readFileSync(new URL('cases.json',import.meta.url)))){
  if(c.requires==='full'&&process.env.AXIOM_FULL!=='1')continue;
  if(c.requires==='arb'&&!health.arb_probe?.arb)continue;
