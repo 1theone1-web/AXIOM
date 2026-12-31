@@ -30,6 +30,7 @@ jobs:
         run: docker build --progress=plain --build-arg AXIOM_PROFILE=lite -t axiom:lite .
       - run: docker image inspect axiom:lite --format '{{.Size}} bytes'
       - run: time node examples/run.mjs docker run --rm -i --network=none axiom:lite
+      - run: node examples/guide.mjs docker run --rm -i --network=none axiom:lite
       - if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
         run: docker save axiom:lite | gzip > lite.tar.gz
       - uses: actions/upload-artifact@v4

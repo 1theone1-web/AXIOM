@@ -61,6 +61,7 @@ if ! command -v cargo >/dev/null || ! rustc --version | awk -F'[ .]' '{exit !($2
  exit 1
 fi
 cd core
+export AXIOM_BUILD_PROFILE=debug
 python3 -m pip install --upgrade --target extensions/python --require-hashes --only-binary=:all: -r ucon-requirements.txt
 if [[ $backend != *-core ]];then export AXIOM_REQUIRE_ARB=1;fi
 cargo build --locked -j 3
@@ -78,6 +79,7 @@ fi
 node lab-test.mjs
 node units-test.mjs
 node research-test.mjs
+if [[ ${AXIOM_IMAGE_BUILD:-0} != 1 ]]; then node ../examples/run.mjs "$PWD/target/debug/axiom-core"; fi
 python3 audit/test_trust.py
 if [[ ${AXIOM_LEANCERT:-0} == 1 ]]; then bash setup-leancert.sh; fi
 python3 test_doctor.py

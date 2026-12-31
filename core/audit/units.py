@@ -2,7 +2,16 @@
 import ast,json,math,re,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'extensions/python'))
-from ucon import parse,constants
+from importlib.metadata import version
+try:
+    from ucon import parse,constants
+    if version('ucon')!='2.4.4':
+        raise ImportError('unsupported ucon')
+except ImportError:
+    if __name__!='__main__': raise
+    print(json.dumps(dict(status='INVALID_RUN',reason='UCON_MISSING_OR_INCOMPATIBLE',
+                          required='ucon==2.4.4',retry_automatically=False)))
+    sys.exit(0)
 
 
 class Mismatch(Exception):

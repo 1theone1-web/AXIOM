@@ -30,6 +30,7 @@ class Doctor(unittest.TestCase):
         core.mkdir(parents=True)
         shutil.copy(src/'doctor.py',core)
         (core/'target').symlink_to(self.root/'target',target_is_directory=True)
+        (home/'z3').symlink_to(sys.executable)
         self.stub("exit 1")
         self.bin.write_text("""#!/usr/bin/env python3
 import json,sys
@@ -42,7 +43,7 @@ print(json.dumps(dict(status='OK',value={'bullet':[-19.62,-19.62],'ginac':1,'z3'
             commands.append(['sh',str(helper),'doctor'])
         for cmd in commands:
             for args,code in [([],1),(['--json'],1),(['--core','--json'],0),(['--engine','lean'],1),(['--invalid'],2)]:
-                r=subprocess.run(cmd+args,env=dict(os.environ,HOME=str(home)),capture_output=True,text=True)
+                r=subprocess.run(cmd+args,env=dict(os.environ,HOME=str(home),PATH=str(home)+os.pathsep+os.environ['PATH'],AXIOM_HOME=str(core.parent)),capture_output=True,text=True)
                 self.assertEqual(r.returncode,code,r.stderr)
                 if '--json' in args:
                     report=json.loads(r.stdout)

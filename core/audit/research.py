@@ -22,7 +22,9 @@ def health():
         except (ValueError,sp.SubprocessError,OSError):
             rows.append(dict(engine=name,status='FAILED'))
     n=sum(r['status']=='OK' for r in rows)
-    return dict(status='OK' if n==len(rows) else 'DEGRADED',available=n,workers=rows,
+    deps=doctor.dependencies(ROOT)
+    ready=n==len(rows) and all(v['status']=='OK' for v in deps.values())
+    return dict(status='OK' if ready else 'DEGRADED',available=n,workers=rows,python_dependencies=deps,
                 scope='Linux child peak RSS per isolated Doctor probe, not simultaneous total or current RSS.')
 
 def plot(kind,x,series,labels,x_label,y_label):

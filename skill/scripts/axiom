@@ -2,6 +2,7 @@
 case "$0" in /*) self=$0 ;; *) self=$(realpath "$0") ;; esac
 cd "${AXIOM_HOME:-$HOME/.local/share/axiom}/core" || exit 1
 case "$1" in
+ verify) exec node "${AXIOM_HOME:-$HOME/.local/share/axiom}/examples/run.mjs" "$PWD/target/${AXIOM_BUILD_PROFILE:-debug}/axiom-core";;
  doctor) shift; exec python3 doctor.py "$@";;
  path) pwd;;
  start) if ! curl -fsS http://127.0.0.1:38472/health 2>/dev/null; then

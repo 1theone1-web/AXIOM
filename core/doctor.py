@@ -115,6 +115,25 @@ def failure(stderr,code):
     return 'FAILED',f'exit={code}'
 
 
+def dependencies(root):
+    # Probe the same interpreter and import paths used by the tools.
+    checks={}
+    for name,code in [('ucon',"""import sys
+sys.path.insert(0,sys.argv[1])
+from ucon import parse, constants
+from importlib.metadata import version
+print(version('ucon'))
+"""),('numpy','import numpy; print(numpy.__version__)')]:
+        try:
+            r=subprocess.run([sys.executable,'-c',code,str(root/'extensions/python')],
+                capture_output=True,text=True,timeout=15,cwd=root)
+            version=r.stdout.strip()[:64]
+            state='MISSING' if r.returncode else 'VERSION_MISMATCH' if name=='ucon' and version!='2.4.4' else 'OK'
+            checks[name]=dict(status=state,version=version or None)
+        except (OSError,subprocess.TimeoutExpired):
+            checks[name]=dict(status='BLOCKED')
+    return checks
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--json',action='store_true')
@@ -132,7 +151,13 @@ def main():
     count=sum(r['status']=='OK' for r in rows)
     exit_code = 0 if count == len(rows) else 1
     info=dict(exit_code=exit_code,cpu=platform.machine(),system=platform.system(),passed=count,total=len(rows),checks=rows)
+    deps=dependencies(ROOT)
+    info['python_dependencies']=deps
     hints=[]
+    if deps['ucon']['status']!='OK':
+        hints.append('ucon 2.4.4 unavailable. From core install the pinned ucon-requirements.txt into extensions/python.')
+    if deps['numpy']['status']!='OK':
+        hints.append('NumPy unavailable for lattice analysis. Check the system Python.')
     for r in rows:
         if r['status']=='BLOCKED':
             hints.append('Check prlimit and build core with cargo build --locked.')

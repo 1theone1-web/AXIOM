@@ -1,3 +1,7 @@
+## Agent startup checks (unreleased)
+
+Native verify command, Python dependency diagnostics, independent smoke cases, tool selection and retry rules, and executable llms.txt examples. Docker and hosted CI remain unverified.
+
 ## Agent Discovery packaging follow-up (unreleased)
 
 Experimental multi-stage Docker build and release worker routing, general-purpose installation paths, historical benchmark labels, 28 example inputs and a schema checker. CI and GHCR publishing remain templates pending authorization and live testing.

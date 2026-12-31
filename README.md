@@ -1,5 +1,15 @@
 # AXIOM · Local scientific verification for AI agents
 
+**Native Core from a fresh checkout** · Linux x86_64 or ARM64 on Alpine, Debian or Ubuntu. Use Bash, stable Rust ≥1.89 with Cargo, internet and root or sudo access. Review install.sh before authorizing system packages. Use Node ≥18 and Python ≥3.11. The installer starts a local HTTP service on 127.0.0.1:38472.
+
+```sh
+bash install.sh --core
+"$HOME/.local/bin/axiom" verify
+"$HOME/.local/bin/axiom" quantity '{"op":"div","a":"100 m","b":"10 s"}'
+```
+
+Verify must exit 0 and print exactly `AXIOM CORE OK | tools=28 | workers=3/3 | units=OK | replay=OK` on stdout. Diagnostics go to stderr. The three required workers are Bullet, GiNaC and Z3. Overall health can be DEGRADED with optional engines absent. The last call returns fields `{"status":"COMPUTED","value":10}` in m/s. If verification fails, run `"$HOME/.local/bin/axiom" doctor --json` and inspect python_dependencies before changing packages.
+
 **Use AXIOM when** a claim needs a polynomial check, dimensional analysis, bounded arithmetic, simulation or a replayable proof.
 **Do not use it for** unrestricted theorem proving, experimental validation of a simulation or conclusions beyond a finite sample.
 

@@ -1,5 +1,15 @@
 # Connect AXIOM over stdio
 
+**Native Core from a fresh checkout** · Linux x86_64 or ARM64 on Alpine, Debian or Ubuntu. Use Bash, stable Rust ≥1.89 with Cargo, internet and root or sudo access. Review install.sh before authorizing system packages. Use Node ≥18 and Python ≥3.11. The installer starts a local HTTP service on 127.0.0.1:38472.
+
+```sh
+bash install.sh --core
+"$HOME/.local/bin/axiom" verify
+"$HOME/.local/bin/axiom" quantity '{"op":"div","a":"100 m","b":"10 s"}'
+```
+
+Verify must exit 0 and print exactly `AXIOM CORE OK | tools=28 | workers=3/3 | units=OK | replay=OK` on stdout. Diagnostics go to stderr. The three required workers are Bullet, GiNaC and Z3. Overall health can be DEGRADED with optional engines absent. The last call returns fields `{"status":"COMPUTED","value":10}` in m/s. If verification fails, run `"$HOME/.local/bin/axiom" doctor --json` and inspect python_dependencies before changing packages.
+
 On a Docker host, clone the repository and run these commands at its root. Review the Dockerfile first. The image is built locally. The optional smoke test requires Node 18+ on the host.
 
 ```sh
@@ -31,3 +41,7 @@ server.json is a schema-validated candidate for the Lite image. Publish only aft
 
 ### Native ARM64 packaging check (2026-12-30)
 A separate Alpine ARM64 release build without the optional runtime took 5 min 13 s. The executable alone was approximately 4.9 MiB. The local runner took 8.11 s including discovery, three core workers, a Bullet sensitivity scan and five replay cases. Arb was installed on this host. Lite may skip that case. These are not Docker size or cold-start measurements. For schema checks with Python jsonschema installed, run `python3 examples/check-guide.py /absolute/path/to/axiom-core`. This checks names and inputs against tools/list and parses the output fragments, without executing every example.
+
+### Test the tool guide
+
+From the checkout run `node examples/guide.mjs "$HOME/.local/share/axiom/core/target/debug/axiom-core"` against a disposable installation. It runs the llms.txt inputs, including state changes and evidence writes. Optional cases are listed as skips. Set AXIOM_FULL=1 to require all 28 including a local LeanCert proof. Use AXIOM_BUILD_PROFILE=release with a release binary.

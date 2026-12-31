@@ -90,7 +90,7 @@ fn audit_script(script: &str, args: &[&str]) -> String {
 }
 #[tool_router]
 impl Lab {
-    #[tool(description = "Start here before choosing an engine. A missing worker limits that path only. Probe eight isolated workers with Doctor, wall time, peak RSS and an Arb arithmetic check. Live snapshot only.")]
+    #[tool(description = "Start here before choosing an engine. A missing worker limits that path only. Probe eight isolated workers with Doctor, wall time, peak RSS and an Arb arithmetic check. Inspect python_dependencies for ucon and NumPy. DEGRADED does not disable healthy workers.")]
     fn health_check(&self) -> String {
         let raw=audit_script("research.py",&["health_check","{}"]);
         let Ok(mut v)=serde_json::from_str::<Value>(&raw) else {return err()};
@@ -128,7 +128,7 @@ impl Lab {
         if input.len()>4096{return err()}
         audit_script("units.py",&["check_dimensions",&input])
     }
-    #[tool(description = "Require LOCAL_KERNEL for proof. A timeout is inconclusive. Run installed LeanCert on a Li run ID or fixed query: log2, root2, integral, interval, tail. Returns proof text and axiom audit. No arbitrary source.")]
+    #[tool(description = "Require LOCAL_KERNEL for proof. Allow 260 s and roughly 5 GiB child RSS for fixed goals. PROOF_TIMEOUT is inconclusive. Do not retry automatically. Run installed LeanCert on a Li run ID or fixed query: log2, root2, integral, interval, tail. Returns proof text and axiom audit. No arbitrary source.")]
     fn leancert_check(&self, Parameters(p): Parameters<Question>) -> String {
         if !matches!(p.query.as_str(),"log2"|"root2"|"integral"|"interval"|"tail") && !(p.query.len()==64 && p.query.bytes().all(|c| c.is_ascii_hexdigit())){return err()}
         audit_script("leancert_check.py",&[&p.query])
@@ -168,7 +168,7 @@ impl Lab {
         if p.query!="followup" && (p.query.len()!=64 || !p.query.bytes().all(|c|c.is_ascii_hexdigit())) {return err();}
         audit_script("gevp.py",&[&p.query])
     }
-    #[tool(description = "Use for saved lab reports including quantity, dimensions, scans, plot_spec and LeanCert. Check trust separately. Repeat interval_verify, su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. MATCH means identical output only.")]
+    #[tool(description = "Use for saved lab reports including quantity, dimensions, scans, plot_spec and LeanCert. Check trust separately. Repeat interval_verify, su2_gevp, su2_signal, su2_lattice, audit_identities or analyze_convergence from the complete original JSON result as certificate. Inspect V3 trust separately. MATCH alone cannot validate a claim.")]
     fn replay_lab(&self, Parameters(p): Parameters<Replay>) -> String {
         if p.certificate.len()>512000 {return err();}
         let Ok(old)=serde_json::from_str::<Value>(&p.certificate) else {return err()};
@@ -273,7 +273,7 @@ impl Lab {
         result.to_string()
     }
     #[tool(
-        description = "Use the entire original report; edited fields can invalidate it. Recheck the complete JSON certificate from prove_identity as a string. Never executes supplied code."
+        description = "Use the entire original report. Never treat a mismatch as a refutation. Recheck the complete JSON certificate from prove_identity as a string. Never executes supplied code."
     )]
     fn replay_certificate(&self, Parameters(p): Parameters<Replay>) -> String {
         let Ok(v) = serde_json::from_str::<Value>(&p.certificate) else {
@@ -292,7 +292,7 @@ impl Lab {
         json!({"verified":verified,"status":if verified{"VERIFIED"}else if actual["status"]=="INCONCLUSIVE"{"INCONCLUSIVE"}else{"REJECTED"}}).to_string()
     }
     #[tool(
-        description = "Use for a fixed probe, not arbitrary model input. Isolated engine: symengine n=1..40 expand (x+1)^n, mujoco n=1..10000 ms fall, cantera n=300..3000 K air density, rdkit n=1..118 atomic weight, lean n=0 proof n+0=n"
+        description = "Fixed probes only. Lean worker: 35 s, 4096 MiB address space. Other workers: 12 s, 1024 MiB. Isolated engine: symengine n=1..40 expand (x+1)^n, mujoco n=1..10000 ms fall, cantera n=300..3000 K air density, rdkit n=1..118 atomic weight, lean n=0 proof n+0=n"
     )]
     fn scientific_engine(&self, Parameters(p): Parameters<Engine>) -> String {
         if !matches!(p.engine.as_str(),"lean"|"rdkit"|"symengine"|"cantera"|"mujoco"){return err()}

@@ -2,6 +2,21 @@
 name: axiom
 description: Use or develop the local AXIOM scientific sandbox (أكسيوم) for polynomial identity proofs, formal checks, physics simulations, chemistry and evidence review. Use for AXIOM project work or supported scientific tool requests, not routine arithmetic.
 ---
+
+**Native Core from a fresh checkout** · Linux x86_64 or ARM64 on Alpine, Debian or Ubuntu. Use Bash, stable Rust ≥1.89 with Cargo, internet and root or sudo access. Review install.sh before authorizing system packages. Use Node ≥18 and Python ≥3.11. The installer starts a local HTTP service on 127.0.0.1:38472.
+
+```sh
+bash install.sh --core
+"$HOME/.local/bin/axiom" verify
+"$HOME/.local/bin/axiom" quantity '{"op":"div","a":"100 m","b":"10 s"}'
+```
+
+Verify must exit 0 and print exactly `AXIOM CORE OK | tools=28 | workers=3/3 | units=OK | replay=OK` on stdout. Diagnostics go to stderr. The three required workers are Bullet, GiNaC and Z3. Overall health can be DEGRADED with optional engines absent. The last call returns fields `{"status":"COMPUTED","value":10}` in m/s. If verification fails, run `"$HOME/.local/bin/axiom" doctor --json` and inspect python_dependencies before changing packages.
+
+**Choose a tool** · Start with health_check. For units use quantity, for dimensional consistency use check_dimensions. For equation checks use verify_equation, for a supported identity with a certificate use prove_identity, for polynomial batches use audit_identities. Replay a proof with replay_certificate, simulation evidence with replay_run and lab results with replay_lab.
+
+**Retry policy** · PROVED covers only the stated claim. Treat TIMEOUT or PROOF_TIMEOUT as INCONCLUSIVE. Check existing evidence before retrying after interruption. Wait for PROOF_BUSY to clear. Retry read-only checks once after fixing the cause of INVALID_RUN. Never automatically repeat writes or update inference from invalid runs. Review model assumptions after MODEL_MISMATCH. Budget 260 s for LeanCert, 290 s for its HTTP request and 150 s for table proofs. Observed peak RSS around 5.4 GiB per LeanCert proof varies by host and cache. Run one at a time.
+
 Check that the formal statement matches the question. See README.md for installation and trust limits.
 
 
