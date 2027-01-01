@@ -131,6 +131,8 @@ def symbolic(identities):
 
 tools=dict(colored_jones=jones,knot_volume=volume,tail_bound=tail,symbolic_check=symbolic,counterexample_scan=scan)
 if __name__=='__main__':
+    import cabling
+    tools.update(morton_cable=cabling.morton,jones_derivative=cabling.derivative,cable_scan=cabling.subsequences)
     try:
         _,name,data=sys.argv
         require(len(data)<=65536)
