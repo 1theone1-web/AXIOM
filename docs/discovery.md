@@ -14,3 +14,14 @@ Search order uses Newton forward differences (coefficients of binomial(i,k), deg
 Local unencrypted SQLite stores inputs, reports and failed development witnesses under XDG_STATE_HOME/axiom/discovery.sqlite3 (default ~/.local/state/axiom/discovery.sqlite3). Use non-sensitive inputs. Matching development prefixes reuse verified witness positions. Final failures are logged separately and never tune selection. No model weights are trained.
 
     python3 core/audit/test_discover.py
+
+## V2 · Compare competing forecasts
+
+    axiom discover '{"mode":"compare","values":[1,2,4,8,16]}'
+    axiom discover '{"mode":"compare","values":[1,2,4,8,16],"holdout":[31,57]}'
+
+Give 5–256 consecutive integers and an optional horizon (1–32, default 12). All prefix terms are development data. An extra degree-four interpolant challenges simple patterns on short prefixes. Each fitting model generates its entire forecast without feeding back observed test terms. Models predicting identical paths over this horizon share a group. Each run records a forecast digest independent of holdout. Compare the digest with the saved first run before interpreting fresh observations. It is not proof of when the data became known.
+
+The example splits at zero-based index 5. Doubling predicts 32 and polynomial continuation predicts 31. With no fresh terms the result is INCONCLUSIVE. Supplying 31 and 57 leaves one prediction group and gives CANDIDATE. Supplying 33 rejects all groups. Group indices are zero-based. The first disagreement always refers to the original forecasts. No result proves uniqueness outside the tested family or horizon.
+
+The original V1 command and its failure cache remain available. V2 stores reports in the same history and recomputes the full candidate pool on each comparison.

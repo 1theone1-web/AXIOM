@@ -100,6 +100,66 @@ def research(values, db, budget=64):
     return report
 
 
+def compare(values, db, holdout=None, horizon=12):
+    """Commit all forecasts using only the prefix before scoring fresh observations."""
+    if holdout is None:
+        holdout=[]
+    if (type(values)!=list or type(holdout)!=list or not 5<=len(values)<=256
+            or type(horizon)!=int or not 1<=horizon<=32 or len(holdout)>horizon
+            or any(type(x)!=int or abs(x)>10**40 for x in values+holdout)):
+        raise ValueError('expected 5..256 integers and up to horizon fresh terms (1..32)')
+    n=len(values)
+    pool=list(candidates(values))
+    # Include the five-point interpolant as an explicit overfitting challenge.
+    if n in (5,6):
+        row=values
+        coeff=[]
+        for _ in range(5):
+            coeff.append(row[0])
+            row=[b-a for a,b in zip(row,row[1:])]
+        if coeff[-1]:
+            pool.append(['newton',*coeff])
+    groups={}
+    rejected=[]
+    for model in pool:
+        start={'affine':1,'recurrence':2}.get(model[0],0)
+        witness=challenge(model,values,start,n)
+        if witness:
+            rejected.append(dict(model=model,witness=witness))
+            continue
+        path=values.copy()
+        for _ in range(horizon):
+            path.append(predict(model,path))
+        groups.setdefault(tuple(path[n:]),[]).append(model)
+    forecasts=[dict(prediction=list(path),models=models) for path,models in groups.items()]
+    digest=hashlib.sha256(json.dumps([values,horizon,forecasts]).encode()).hexdigest()
+    split=None
+    for offset in range(horizon):
+        choices=sorted({path[offset] for path in groups})
+        if len(choices)>1:
+            split=dict(index=n+offset,choices=choices)
+            break
+    matches=[]
+    for i,group in enumerate(forecasts):
+        for j,actual in enumerate(holdout):
+            predicted=group['prediction'][j]
+            if predicted!=actual:
+                group['witness']=dict(index=n+j,predicted=predicted,actual=actual)
+                break
+        else:
+            matches.append(i)
+    reason=('NO_FIT' if not forecasts else 'ALL_REFUTED' if not matches else
+            'AMBIGUOUS' if len(matches)>1 else 'AWAITING_TEST' if not holdout else 'FINITE_MATCH')
+    args=dict(mode='compare',values=values,horizon=horizon,holdout=holdout)
+    report=dict(policy='sequence-v2',status='CANDIDATE' if reason=='FINITE_MATCH' else 'INCONCLUSIVE',
+                reason=reason,forecast_digest=digest,first_disagreement=split,
+                forecasts=forecasts,matching_groups=matches,rejected=rejected,replay=args,
+                scope='Finite forecast groups only. A match does not identify a unique law.')
+    db.execute('CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, report TEXT)')
+    report['run_id']=db.execute('INSERT INTO history(report) VALUES (?)',(json.dumps(report),)).lastrowid
+    return report
+
+
 def main():
     if len(sys.argv)!=2 or len(sys.argv[1])>20000:
         raise ValueError('expected one JSON object')
@@ -114,6 +174,9 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
+        if args.get('mode')=='compare':
+            del args['mode']
+            return compare(db=db,**args)
         return research(db=db,**args)
 
 
