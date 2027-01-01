@@ -35,3 +35,11 @@ This local experiment uses four deterministic counting routines. At zero-based i
 The predictor sees only the first 5–32 values. It freezes V2 forecasts before querying any additional terms. The planner chooses the index minimizing the worst surviving group count, then the sum of squared partition sizes, then index. The last index is reserved for a separate confirmation after a single group survives a probe. A failed confirmation stops the run. The budget counts additional evaluations only, including confirmation. Set horizon between 2 and 32 and budget between 1 and horizon. Defaults are 12 and 3.
 
 The forecast_run ID retrieves the original paths. The auto report records the measured terms and eliminated alternatives. CANDIDATE covers only the selected points. These fixtures share the same process and use known counting methods. No independent external validation, general proof or background scheduling is implied.
+
+## V4 · Experimental strategy expansion
+
+    axiom discover '{"mode":"adaptive","values":[1,1,2,5,14,42,132]}'
+
+Use 5–128 consecutive integers and horizon 1–16. The bounded search compares polynomial and affine rules, periodic differences, constant recurrences up to order six (integer coefficients up to 1000), ratios (a*i+b)/(i+c) at zero-based index i and two to four interleaved lanes. Singular fits and undefined or noninteger forecasts are skipped. A short-prefix interpolation challenge retains ambiguity. When no exact rule survives, the fallback checks single exceptions to degree 0–3 polynomials without changing observations.
+
+Cost is a description-length proxy based on parameter bits and seeds. It ranks alternatives without eliminating disagreement. All outputs remain INCONCLUSIVE pending fresh observations. No persistent strategy learning or Lean proof is implied. V3.5 examples are disclosed regression data.
