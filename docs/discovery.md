@@ -43,3 +43,13 @@ The forecast_run ID retrieves the original paths. The auto report records the me
 Use 5–128 consecutive integers and horizon 1–16. The bounded search compares polynomial and affine rules, periodic differences, constant recurrences up to order six (integer coefficients up to 1000), ratios (a*i+b)/(i+c) at zero-based index i and two to four interleaved lanes. Singular fits and undefined or noninteger forecasts are skipped. A short-prefix interpolation challenge retains ambiguity. When no exact rule survives, the fallback checks single exceptions to degree 0–3 polynomials without changing observations.
 
 Cost is a description-length proxy based on parameter bits and seeds. It ranks alternatives without eliminating disagreement. All outputs remain INCONCLUSIVE pending fresh observations. No persistent strategy learning or Lean proof is implied. V3.5 examples are disclosed regression data.
+
+## V4.5 · Critic (opt-in)
+
+    axiom discover '{"mode":"critic","values":[1,3,5,6,8,10,12,13,15,17,19,20]}'
+
+Use the top-level prediction and reason. The original V4 output stays available for audit. The example admits floor(i*alpha) for 19/11 <= alpha < 7/4 with one-based i. Term 15 may be 25 or 26. Bounds are marginal, so combinations of endpoints need not be jointly attainable.
+
+The critic compares digit sums and gcd with fixed integers 2..32 starting at 0 or 1. It reruns V4 on up to three shorter prefixes. A miss triggers FRAGILE, except a polynomial fitted with no spare point cannot veto a forecast. POSSIBLE_OUTLIER includes bounded second-order and geometric single-edit hypotheses. A suggested repair never overwrites observations. Confidence remains null.
+
+Run python3 core/audit/test_critic.py and python3 core/audit/benchmark_critic.py. Each synthetic seed includes 25 quadratics, 25 floor sequences, 25 noise sequences and 25 quadratics with an invisible final +1 after the prefix. Seeds 4501 and 4502 yielded 60 exact triples, 90 abstentions and 50 wrong triples combined. The contrived mix demonstrates the risk of future changes and cannot calibrate deployment probabilities. Previously revealed cases are regression tests only.

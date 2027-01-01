@@ -251,10 +251,12 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
-        if args.get('mode')=='adaptive':
+        if args.get('mode') in ('adaptive','critic'):
             from adaptive import adaptive
+            from critic import critique
+            engine=critique if args['mode']=='critic' else adaptive
             del args['mode']
-            report=adaptive(**args)
+            report=engine(**args)
             db.execute('CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, report TEXT)')
             report['run_id']=db.execute('INSERT INTO history(report) VALUES (?)',(json.dumps(report),)).lastrowid
             return report
