@@ -33,6 +33,7 @@ def rate(m,N,d,w):
     return 2*h*m.log(abs(2*z/N))
 
 def check(fn):
+    # Agreement is a numerical diagnostic only.
     try:
         from mpmath import mp
     except ImportError:
@@ -47,7 +48,7 @@ def check(fn):
     if any(not m.isfinite(x) or not m.isfinite(y) or abs(x-y)>m.mpf('1e-18')*max(1,abs(y))
            for x,y in zip(*rows)):
         return dict(status='INCONCLUSIVE',reason='PRECISION_DISAGREEMENT')
-    return dict(status='COMPUTED',digits=[70,115],rigorous=False,values=[m.nstr(x,18) for x in rows[1]])
+    return dict(status='COMPUTED',digits=[70,115],mpmath=__import__("mpmath").__version__,rigorous=False,values=[m.nstr(x,18) for x in rows[1]])
 
 def derivative(N,color):
     integer(N,2,128)

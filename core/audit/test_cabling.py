@@ -25,3 +25,9 @@ assert r['status']=='CANDIDATE' and r['hits'][0]['lower']==0
 assert len(r['values'])==22
 assert c.check(lambda ctx:[ctx.dps])['status']=='INCONCLUSIVE'
 print('PASS derivative, direct perturbed quotient, parity, precision guard')
+assert c.subsequences(20,25,tolerance='1000')['status']=='INCONCLUSIVE'
+for bad in [(1,9),(20,21),(20,61)]:
+    try:c.subsequences(*bad)
+    except ValueError:pass
+    else:raise AssertionError(bad)
+print('PASS high threshold and invalid windows')

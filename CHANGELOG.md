@@ -1,3 +1,7 @@
+## Knot experiments (native CLI)
+
+Eight experimental commands, a reproducible cable scan, derivative checks and numerical scope notes. MCP tool count unchanged.
+
 ## Agent startup checks (unreleased)
 
 Native verify command, Python dependency diagnostics, independent smoke cases, tool selection and retry rules, and executable llms.txt examples. Docker and hosted CI remain unverified.
