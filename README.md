@@ -393,3 +393,5 @@ python3 audit/test_review.py
 Repeat for interval, root2, integral and tail. Export runs the selected fixed goal. Inspect validates the envelope, claimed reviewer label, output digest, goal, axiom log and certificate digests without running Lean. REPORTED_EXTERNAL always remains unverified. Reverify appends a separate local_replay verdict. No signatures or remote attestation are implied. The raw log is the decoded combined Lean process output, not system telemetry. Failed runs are not exported as proofs.
 
 [Experimental native knot commands](docs/knot.md)
+
+[Experimental sequence discovery](docs/discovery.md) · Native CLI, finite evidence only.
