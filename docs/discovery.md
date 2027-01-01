@@ -25,3 +25,13 @@ Give 5–256 consecutive integers and an optional horizon (1–32, default 12). 
 The example splits at zero-based index 5. Doubling predicts 32 and polynomial continuation predicts 31. With no fresh terms the result is INCONCLUSIVE. Supplying 31 and 57 leaves one prediction group and gives CANDIDATE. Supplying 33 rejects all groups. Group indices are zero-based. The first disagreement always refers to the original forecasts. No result proves uniqueness outside the tested family or horizon.
 
 The original V1 command and its failure cache remain available. V2 stores reports in the same history and recomputes the full candidate pool on each comparison.
+
+## V3 · Choose and execute a probe
+
+    axiom discover '{"mode":"auto","source":"circle","prefix":5,"horizon":12,"budget":3}'
+
+This local experiment uses four deterministic counting routines. At zero-based index i, circle counts regions for i+1 points on a circle joined pairwise with no triple interior intersection. Subsets counts subsets of i elements. Tilings counts ways to cover length i with unit tiles and dominoes. Primes returns prime number i+1.
+
+The predictor sees only the first 5–32 values. It freezes V2 forecasts before querying any additional terms. The planner chooses the index minimizing the worst surviving group count, then the sum of squared partition sizes, then index. The last index is reserved for a separate confirmation after a single group survives a probe. A failed confirmation stops the run. The budget counts additional evaluations only, including confirmation. Set horizon between 2 and 32 and budget between 1 and horizon. Defaults are 12 and 3.
+
+The forecast_run ID retrieves the original paths. The auto report records the measured terms and eliminated alternatives. CANDIDATE covers only the selected points. These fixtures share the same process and use known counting methods. No independent external validation, general proof or background scheduling is implied.

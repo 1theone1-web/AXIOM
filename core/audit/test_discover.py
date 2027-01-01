@@ -36,3 +36,20 @@ for bad in [[True], [1]*33, ['32']]:
     except ValueError:continue
     raise AssertionError
 print('PASS ambiguity, frozen forecasts, fresh observations, rejection and validation')
+
+from discover import auto,plan
+circle=auto('circle',db)
+subsets=auto('subsets',db)
+assert circle['forecast_digest']==subsets['forecast_digest']
+for r,x,y in [(circle,31,2517),(subsets,32,65536),(auto('tilings',db),8,1597)]:
+    assert r['status']=='CANDIDATE' and r['used']==2
+    assert [(s['index'],s['actual']) for s in r['steps']]==[(5,x),(16,y)]
+assert auto('primes',db)['reason']=='ALL_REFUTED'
+assert auto('circle',db,budget=1)['reason']=='BUDGET_EXHAUSTED'
+assert auto('circle',db,prefix=10,horizon=2,budget=2)['status']=='CANDIDATE'
+assert plan([[1,2],[1,3],[1,3],[2,2]],range(4),{0,1})==1
+for bad in [dict(source='shell'),dict(source='circle',budget=True),dict(source='circle',horizon=1)]:
+    try:auto(db=db,**bad)
+    except ValueError:continue
+    raise AssertionError
+print('PASS V3 blind-prefix comparison, probes, budget, refusal and minimax planning')

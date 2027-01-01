@@ -160,6 +160,83 @@ def compare(values, db, holdout=None, horizon=12):
     return report
 
 
+def measure(source, index):
+    # Zero-based indices. These deterministic fixtures do not see any candidate.
+    if source == 'circle':
+        # Add one region per chord segment. Every four vertices give one crossing.
+        return 1 + sum(j for j in range(index+1)) + sum(
+            math.comb(j, 3) for j in range(index+1))
+    if source == 'subsets':
+        return sum(math.comb(index, j) for j in range(index+1))
+    if source == 'tilings':
+        return sum(math.comb(index-j, j) for j in range(index//2+1))
+    if source == 'primes':
+        remaining=index+1
+        for x in range(2, 1000):
+            if all(x % j for j in range(2, math.isqrt(x)+1)):
+                remaining-=1
+                if not remaining:
+                    return x
+    raise ValueError('unknown source')
+
+
+def plan(paths, active, unused):
+    # Minimize the largest surviving group, then expected survivors under uniform weights.
+    def score(j):
+        sizes={}
+        for i in active:
+            y=paths[i][j]
+            sizes[y]=sizes.get(y,0)+1
+        return max(sizes.values()),sum(x*x for x in sizes.values()),j
+    return min(unused,key=score)
+
+
+def auto(source, db, prefix=5, horizon=12, budget=3):
+    if (source not in ('circle','subsets','tilings','primes') or
+        type(prefix)!=int or not 5<=prefix<=32 or
+        type(horizon)!=int or not 2<=horizon<=32 or
+        type(budget)!=int or not 1<=budget<=horizon):
+        raise ValueError('check source, prefix 5..32, horizon 2..32 and budget 1..horizon')
+    seed=[measure(source,i) for i in range(prefix)]
+    frozen=compare(seed,db,horizon=horizon)
+    paths=[g['prediction'] for g in frozen['forecasts']]
+    active=list(range(len(paths)))
+    unused=set(range(horizon-1))
+    steps=[]
+    reason='NO_FIT' if not paths else 'BUDGET_EXHAUSTED'
+    while active and len(steps)<budget:
+        final=len(active)==1 and bool(steps)
+        if not final and not unused:
+            reason='AMBIGUOUS' if len(active)>1 else 'BUDGET_EXHAUSTED'
+            break
+        j=horizon-1 if final else plan(paths,active,unused)
+        if not final:
+            if len(active)>1 and len({paths[i][j] for i in active})==1:
+                reason='AMBIGUOUS'
+                break
+            unused.remove(j)
+        predictions={str(i):paths[i][j] for i in active}
+        actual=measure(source,prefix+j)
+        active=[i for i in active if paths[i][j]==actual]
+        steps.append(dict(stage='confirmation' if final else 'probe',index=prefix+j,
+                          predictions=predictions,actual=actual,survivors=active))
+        if not active:
+            reason='ALL_REFUTED'
+        elif final:
+            reason='CONFIRMED_ON_PROBES'
+            break
+    args=dict(mode='auto',source=source,prefix=prefix,horizon=horizon,budget=budget)
+    report=dict(policy='sequence-v3',status='CANDIDATE' if reason=='CONFIRMED_ON_PROBES' else 'INCONCLUSIVE',
+                reason=reason,seed=seed,forecast_run=frozen['run_id'],forecast_digest=frozen['forecast_digest'],
+                steps=steps,remaining=active,used=len(steps),replay=args,
+                scope='Selected indices only. Fixed computational fixtures, no general proof.')
+    if reason=='CONFIRMED_ON_PROBES':
+        report['models']=frozen['forecasts'][active[0]]['models']
+    row=db.execute('INSERT INTO history(report) VALUES (?)',(json.dumps(report),))
+    report['run_id']=row.lastrowid
+    return report
+
+
 def main():
     if len(sys.argv)!=2 or len(sys.argv[1])>20000:
         raise ValueError('expected one JSON object')
@@ -174,6 +251,9 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
+        if args.get('mode')=='auto':
+            del args['mode']
+            return auto(db=db,**args)
         if args.get('mode')=='compare':
             del args['mode']
             return compare(db=db,**args)
