@@ -251,10 +251,13 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
-        if args.get('mode') in ('adaptive','critic','prove','challenge','unified'):
+        if args.get('mode') in ('adaptive','critic','prove','challenge','unified','synthesize'):
             from adaptive import adaptive
             from critic import critique
             engine=critique if args['mode']=='critic' else adaptive
+            if args['mode']=='synthesize':
+                from synthesis import synthesize
+                engine=synthesize
             if args['mode']=='unified':
                 from unified import unified
                 engine=unified

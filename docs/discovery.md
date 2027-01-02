@@ -93,3 +93,17 @@ Cluster fitted rules by exact agreement over 20 generated terms. Unresolved path
     sha256sum frozen.json
 
 Provide a JSON object mapping anonymous identifiers to 5–128 consecutive integers, without answers or labels. Each case gets a fresh SQLite directory. Horizon 3. Freeze predictions and SHA-256 before reveal. Report exact triples, wrong triples, abstentions, anomaly outcomes and coverage separately. Count a partial triple as wrong. Compare V4 and V4.5 using nested original and critic results on the same inputs. Flag duplicates and overlap with previous rounds. Historical cases are regression checks only.
+
+## V8 · Round 4 preregistration
+
+    axiom discover '{"mode":"synthesize","values":[1,1,2,6,24,120,720,5040,40320,362880,3628800,39916800]}'
+
+The frozen fallback uses only the first n−2 values for prefixes of length ≥8. It commits to a five-step path before the full V7 baseline is evaluated. Only NO_FIT can activate it. The two remaining input terms must both match exactly. A miss ends the run without reselection. This internal split does not replace three new, externally held-out terms. The full-prefix V7 decision affects routing. No sample-only run can issue PROVED.
+
+Search policy and fixed cost proxy:
+
+- First differences, exact integer ratios without zero denominators, nonnegative perfect squares and exact base-two logs of positive integer powers of two. Add 8 to V7 cost plus the seed cost for differences or ratios. Split into two or three residue lanes for 8 plus the encoded lane count and summed V7 costs. Each lane uses an unambiguous costed V7 forecast of five terms.
+- Search up to 18000 expressions in fixed increasing node-count order. Leaves x,y,z,1,2 denote the previous two terms, zero-based index and constants. Operators +, −, × and exact partial integer division. Depth at most two. First two terms are seeds. Cost 8 + 3 per node + both seed costs. Polynomial expressions are deduplicated by exact coefficient maps using the local polynomial engine. Partial division retains its syntax and domain. This does not establish independent evidence across representations.
+- Candidate cap 112 cost units and magnitude 10^40. Compare five-term paths against other generated candidates and the V6.5 Newton rival. A gap ≤10 blocks selection. The score is heuristic. No confidence probabilities. SQLite stores reports only, with no test-time strategy tuning.
+
+Run python3 core/audit/test_synthesis.py. To freeze a new independent round use python3 core/audit/round4.py cases.json > frozen.json and sha256sum frozen.json before any reveal. Compare the embedded V7 baseline on the same cases using the Round 3 rubric. Report partial triples as wrong and flag overlaps. Development fixtures and replays of earlier inputs do not count as blind tests.
