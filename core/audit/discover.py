@@ -251,10 +251,13 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
-        if args.get('mode') in ('adaptive','critic'):
+        if args.get('mode') in ('adaptive','critic','prove'):
             from adaptive import adaptive
             from critic import critique
             engine=critique if args['mode']=='critic' else adaptive
+            if args['mode']=='prove':
+                from discovery_proof import prove
+                engine=prove
             del args['mode']
             report=engine(**args)
             db.execute('CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, report TEXT)')

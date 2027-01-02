@@ -53,3 +53,15 @@ Use the top-level prediction and reason. The original V4 output stays available 
 The critic compares digit sums and gcd with fixed integers 2..32 starting at 0 or 1. It reruns V4 on up to three shorter prefixes. A miss triggers FRAGILE, except a polynomial fitted with no spare point cannot veto a forecast. POSSIBLE_OUTLIER includes bounded second-order and geometric single-edit hypotheses. A suggested repair never overwrites observations. Confidence remains null.
 
 Run python3 core/audit/test_critic.py and python3 core/audit/benchmark_critic.py. Each synthetic seed includes 25 quadratics, 25 floor sequences, 25 noise sequences and 25 quadratics with an invisible final +1 after the prefix. Seeds 4501 and 4502 yielded 60 exact triples, 90 abstentions and 50 wrong triples combined. The contrived mix demonstrates the risk of future changes and cannot calibrate deployment probabilities. Previously revealed cases are regression tests only.
+
+## V5 · Prove a discovered formula for a specified recurrence
+
+    axiom discover '{"mode":"prove","initial":0,"delta":[1,2]}'
+
+This asks about s(0)=0 and s(n+1)=s(n)+1+2n. In general the next term is multiplier times the current term plus an integer polynomial in the zero-based index n. Supply one to four coefficients in ascending order and an integer seed (absolute values ≤1000). The multiplier defaults to 1 and has absolute value ≤10.
+
+The critic sees 12 generated terms. An eligible Newton polynomial or first-order homogeneous recurrence is translated into a scaled integer formula. Lean checks the base case and induction step against the supplied recurrence for all natural indices. A positive factorial scaling clears denominators. Inspect source and scaledModel in the certificate before applying the result. This does not certify a physical model, identify a sequence uniquely from samples, or establish that the translation matches a human's intent.
+
+Requires the local runtime/lean wrapper. Only internally generated Lean is accepted. The proof uses the shared nonblocking lock and a 60 second elaboration timeout, plus up to 10 seconds for version detection. PROVED requires successful Lean exit and an audited axiom list. This local result assumes a trusted installed Lean toolchain. It does not include the LeanCert environment manifest. Save the certificate field verbatim as Discovery.lean and check with core/runtime/lean Discovery.lean. History lookup returns a stored report. Submit replay to run again.
+
+    python3 core/audit/test_discovery_proof.py
