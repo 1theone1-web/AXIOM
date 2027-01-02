@@ -1,5 +1,7 @@
 # AXIOM
 
+Read [ROADMAP.md](ROADMAP.md) before AXIOM work. Select the goal ID and acceptance test. For each update, append a dated review with evidence, limits and next step. Keep deferred goals visible. Preserve the distinction between local, published and independently verified results.
+
 **Native Core from a fresh checkout** · Linux x86_64 or ARM64 on Alpine, Debian or Ubuntu. Use Bash, stable Rust ≥1.89 with Cargo, internet and root or sudo access. Review install.sh before authorizing system packages. Use Node ≥18 and Python ≥3.11. The installer starts a local HTTP service on 127.0.0.1:38472.
 
 ```sh

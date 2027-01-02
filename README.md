@@ -1,5 +1,7 @@
 # AXIOM · Local scientific verification for AI agents
 
+[شجرة الأهداف والمرحلة القادمة](ROADMAP.md)
+
 [Volume conjecture experiment](experiments/cable/) · Replay 22 samples in Python. Experimental CLI commands are separate from the 28 MCP tools.
 
 **Native Core from a fresh checkout** · Linux x86_64 or ARM64 on Alpine, Debian or Ubuntu. Use Bash, stable Rust ≥1.89 with Cargo, internet and root or sudo access. Review install.sh before authorizing system packages. Use Node ≥18 and Python ≥3.11. The installer starts a local HTTP service on 127.0.0.1:38472.
