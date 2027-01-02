@@ -65,3 +65,15 @@ The critic sees 12 generated terms. An eligible Newton polynomial or first-order
 Requires the local runtime/lean wrapper. Only internally generated Lean is accepted. The proof uses the shared nonblocking lock and a 60 second elaboration timeout, plus up to 10 seconds for version detection. PROVED requires successful Lean exit and an audited axiom list. This local result assumes a trusted installed Lean toolchain. It does not include the LeanCert environment manifest. Save the certificate field verbatim as Discovery.lean and check with core/runtime/lean Discovery.lean. History lookup returns a stored report. Submit replay to run again.
 
     python3 core/audit/test_discovery_proof.py
+
+## V6 · Independent arithmetic challenge
+
+    axiom discover '{"mode":"challenge","values":[1,2,4,8,16],"prediction":[32]}'
+    axiom discover '{"mode":"challenge","values":[1,2,4,8,16],"prediction":[32],"observed":[31]}'
+    axiom discover '{"mode":"challenge","initial":0,"delta":[1,2],"rule":["poly",0,1,3]}'
+
+The first command constructs a different continuation by exact Newton interpolation. When necessary it adds binomial(n, prefix length), which vanishes throughout the prefix. Such a construction always exists and does not rank hypotheses. Only an actual mismatch against supplied observations refutes a prediction. The caller is responsible for reliable observations and for fixing predictions before revealing them. The CLI accepts 5–128 prefix values, 1–16 forecasts and an optional nonempty observed prefix up to the prediction length. Integers have magnitude at most 10^40.
+
+For V5 definitions, poly uses the binomial basis at index zero. A one-coefficient rec rule means initial times that coefficient raised to n. The last command predicts 5 at index 2 while the recurrence gives 4. The challenger uses a weighted sum and cross-checks mismatches by direct iteration. The budget counts indices from zero (default 64, range 1–256). The prove command now runs this check before invoking Lean. Only the separate Lean stage can return PROVED. No finite success overrides an existing formal proof or certifies an infinite claim.
+
+    python3 core/audit/test_adversary.py

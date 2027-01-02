@@ -251,10 +251,13 @@ def main():
             if not row:
                 raise ValueError('unknown run')
             return dict(json.loads(row[0]),run_id=args['run_id'],retrieved=True)
-        if args.get('mode') in ('adaptive','critic','prove'):
+        if args.get('mode') in ('adaptive','critic','prove','challenge'):
             from adaptive import adaptive
             from critic import critique
             engine=critique if args['mode']=='critic' else adaptive
+            if args['mode']=='challenge':
+                from adversary import challenge
+                engine=challenge
             if args['mode']=='prove':
                 from discovery_proof import prove
                 engine=prove

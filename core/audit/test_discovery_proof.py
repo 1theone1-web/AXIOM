@@ -14,3 +14,9 @@ for x in (True,'sorry',1001):
     except ValueError:continue
     raise AssertionError
 print('PASS false candidate, timeout, invalid inputs')
+with patch('discovery_proof.critique',return_value=dict(reason='AWAITING_TEST',digest='fixture',
+        prediction=[0],original=dict(forecasts=[dict(rule=['poly',0,1,3])]))), patch('discovery_proof.verify') as lean:
+    bad=prove(0,[1,2])
+    assert bad['status']=='REFUTED' and bad['witness']['index']==2
+    lean.assert_not_called()
+print('PASS preflight rejected mutation before Lean')

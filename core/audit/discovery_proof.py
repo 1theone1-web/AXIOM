@@ -91,7 +91,12 @@ def prove(initial,delta,multiplier=1):
             break
     else:
         return dict(out,reason='UNSUPPORTED_TEMPLATE')
-    out.update(rule=rule,certificate=text,sha256=hashlib.sha256(text.encode()).hexdigest())
+    from adversary import challenge
+    check=challenge(initial=initial,delta=delta,multiplier=multiplier,rule=rule)
+    out.update(adversary=check,rule=rule)
+    if check['status']=='REFUTED':
+        return dict(out,status='REFUTED',reason='DEFINITION_MISMATCH',witness=check['witness'])
+    out.update(certificate=text,sha256=hashlib.sha256(text.encode()).hexdigest())
     try:
         out.update(verify(text))
     except subprocess.TimeoutExpired:
