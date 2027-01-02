@@ -1,0 +1,23 @@
+{
+  "theorem": "gapCounts",
+  "scope": "integer sign counts only, t=1, N>=8",
+  "status": "PROVED",
+  "trust": {
+    "mode": "kernel",
+    "verification": "LOCAL_KERNEL",
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "version": "Lean (version 4.37.1, aarch64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "sha256": "dae365f2e747355bc9014c6206c65cc3768d9a1ef0b4861828c2212ca518a4f2",
+  "external_spectral_argument": {
+    "gap_numerators": [
+      3426288565733,
+      3426288565735
+    ],
+    "denominator": 1000000000000
+  }
+}
