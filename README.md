@@ -395,3 +395,5 @@ Repeat for interval, root2, integral and tail. Export runs the selected fixed go
 [Experimental native knot commands](docs/knot.md)
 
 [Experimental sequence discovery](docs/discovery.md) · Native CLI, finite evidence only.
+
+[Local research pilot](docs/research.md) · Synthetic benchmarks, opt-in expression library and finite Li difference checks.
