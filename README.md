@@ -399,3 +399,5 @@ Repeat for interval, root2, integral and tail. Export runs the selected fixed go
 [Local research pilot](docs/research.md) · Synthetic benchmarks, opt-in expression library and finite Li difference checks.
 
 [Bounded daily research cycle](docs/research.md#daily-cycle) · [Single-plaquette spectral experiment and Lean sign counts](experiments/ym-sturm/README.md)
+
+[Local OEIS mass-learning pilot](docs/mass.md) · Native helper, optional offline sequence forecast comparison and recorded results.
