@@ -18,7 +18,7 @@ for line in src.read_text().splitlines():
         if opened: out.append('</details>')
         else: out.append("""<button onclick="const a=document.querySelectorAll('details');const v=[...a].some(d=>!d.open);a.forEach(d=>d.open=v)">فتح أو طيّ كل الفروع</button><article>""")
         opened=True
-        out.append(('<details open>' if s.startswith('## G4 ') else '<details>')+'<summary>'+s[3:]+'</summary>')
+        out.append(('<details open>' if s.startswith('## G1 ') else '<details>')+'<summary>'+s[3:]+'</summary>')
     elif s.startswith('- [x] '):out.append('<p class="ok">✓ '+s[6:]+'</p>')
     elif s.startswith('- [ ] '):out.append('<p class="pending">○ '+s[6:]+'</p>')
     elif s:out.append('<p>'+s+'</p>')
