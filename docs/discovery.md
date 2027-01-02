@@ -77,3 +77,19 @@ The first command constructs a different continuation by exact Newton interpolat
 For V5 definitions, poly uses the binomial basis at index zero. A one-coefficient rec rule means initial times that coefficient raised to n. The last command predicts 5 at index 2 while the recurrence gives 4. The challenger uses a weighted sum and cross-checks mismatches by direct iteration. The budget counts indices from zero (default 64, range 1–256). The prove command now runs this check before invoking Lean. Only the separate Lean stage can return PROVED. No finite success overrides an existing formal proof or certifies an infinite claim.
 
     python3 core/audit/test_adversary.py
+
+## V6.5 / V7 · Round 3 preregistration
+
+    axiom discover '{"mode":"unified","values":[1,2,4,8,16]}'
+    axiom discover '{"mode":"unified","initial":0,"delta":[1,2]}'
+
+Use the top-level decision. Sample-only output stays INCONCLUSIVE, with a prediction only when AWAITING_TEST. A recurrence runs the same critic and cost gate, then an eligible matching formula faces 64 exact checks before Lean. PROVED applies only to the literal generated theorem. Engine history includes the subordinate evidence.
+
+Freeze the following policy before receiving Round 3 prefixes. Cost is a proxy. Charge 4 per rule node plus 2 + 2 times absolute integer bit length for each parameter and required seed. Rational strings cost 1 plus their component integer costs. Seed counts equal recurrence order, one for affine, ratio or delta, and one per affine lane. Compare against the cheapest fitted forecast. Any alternative triple with delta_cost <= 10 blocks prediction. Larger gaps remain in audit_rivals. A constructed Newton alternative is audited even if absent from the search pool. min_delta refers to searched rivals only. Floor interval ambiguity and rolling failures are separate vetoes. A floor-only result has no cost comparison.
+
+Cluster fitted rules by exact agreement over 20 generated terms. Unresolved paths have a null window. These are operational assumption clusters. They imply neither algebraic equivalence nor statistical independence. Count one observed prefix as one evidence source. Confidence stays null.
+
+    python3 core/audit/round3.py cases.json > frozen.json
+    sha256sum frozen.json
+
+Provide a JSON object mapping anonymous identifiers to 5–128 consecutive integers, without answers or labels. Each case gets a fresh SQLite directory. Horizon 3. Freeze predictions and SHA-256 before reveal. Report exact triples, wrong triples, abstentions, anomaly outcomes and coverage separately. Count a partial triple as wrong. Compare V4 and V4.5 using nested original and critic results on the same inputs. Flag duplicates and overlap with previous rounds. Historical cases are regression checks only.

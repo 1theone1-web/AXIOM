@@ -69,7 +69,7 @@ def verify(text):
                         lean=version.stdout.strip())
 
 
-def prove(initial,delta,multiplier=1):
+def prove(initial,delta,multiplier=1,*,unified_mode=False):
     if (type(delta)!=list or not 1<=len(delta)<=4 or
         any(type(x)!=int or abs(x)>1000 for x in [initial,*delta]) or
         type(multiplier)!=int or abs(multiplier)>10):
@@ -77,14 +77,25 @@ def prove(initial,delta,multiplier=1):
     v=[initial]
     for n in range(11):
         v.append(multiplier*v[-1]+sum(c*n**i for i,c in enumerate(delta)))
-    result=critique(v)
+    if unified_mode:
+        from unified import judge
+        decision=judge(v)
+        result=decision['critic']
+    else:
+        result=critique(v)
     out=dict(policy='sequence-v5',status='INCONCLUSIVE',reason=result['reason'],
              replay=dict(mode='prove',initial=initial,delta=delta,multiplier=multiplier),
              scope='Only the displayed integer recurrence for n >= 0',trust=trust(),
              samples=v,critic_digest=result['digest'])
-    if result['prediction'] is None:
+    if unified_mode:
+        out.update(policy='sequence-v7',decision=decision,reason=decision['reason'])
+        out['replay']['mode']='unified'
+    prediction=decision['prediction'] if unified_mode else result['prediction']
+    if prediction is None:
         return out
     for item in result['original']['forecasts']:
+        if item['prediction']!=prediction:
+            continue
         rule=item['rule']
         text=render(initial,multiplier,delta,rule)
         if text:
