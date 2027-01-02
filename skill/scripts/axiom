@@ -2,6 +2,7 @@
 case "$0" in /*) self=$0 ;; *) self=$(realpath "$0") ;; esac
 cd "${AXIOM_HOME:-$HOME/.local/share/axiom}/core" || exit 1
 case "$1" in
+ lab) shift; exec python3 audit/autonomous.py "$@";;
  research) shift; exec python3 audit/autolab.py "$@";;
  discover) shift; exec python3 audit/discover.py "$@";;
  colored_jones|knot_volume|tail_bound|symbolic_check|counterexample_scan|morton_cable|jones_derivative|cable_scan) exec python3 audit/knot.py "$@";;

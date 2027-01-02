@@ -397,3 +397,5 @@ Repeat for interval, root2, integral and tail. Export runs the selected fixed go
 [Experimental sequence discovery](docs/discovery.md) · Native CLI, finite evidence only.
 
 [Local research pilot](docs/research.md) · Synthetic benchmarks, opt-in expression library and finite Li difference checks.
+
+[Bounded daily research cycle](docs/research.md#daily-cycle) · [Single-plaquette spectral experiment and Lean sign counts](experiments/ym-sturm/README.md)

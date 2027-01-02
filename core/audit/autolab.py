@@ -159,7 +159,7 @@ def crosscheck(result,run):
         result['status']='INCONCLUSIVE'
 
 
-def learn(seed,count):
+def learn(seed,count,prior=()):
     # Mine exact V8 expression trees, never parse stored text as Python.
     from synthesis import synthesize,grammar,formula,evaluate,LIMIT
     catalog={formula(t):t for t in grammar()}
@@ -205,6 +205,8 @@ def learn(seed,count):
         return dict(correct=correct,wrong=wrong,abstain=len(block)-correct-wrong)
     validation=[sample() for _ in range(count)]
     gate={k:score(catalog[k],validation) for k in mined if len(mined[k])>=2}
+    for name in prior:
+        if name in catalog:gate[name]=score(catalog[name],validation)
     accepted=sorted(k for k,s in gate.items() if s['correct']>=2 and not s['wrong'])
     commitment=digest(accepted)
     final=[sample() for _ in range(count)]

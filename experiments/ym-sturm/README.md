@@ -24,3 +24,9 @@ Subtract opposite endpoints to obtain the stated interval. This improves the cru
 ## Audit
 
 Run python3 search.py for the exact integer bisection, then lean Gap.lean with Lean 4.37.1. The formal theorem gapCounts covers the recurrence and its sign counts. The identification with matrix determinants, the spectral theorem and the subtraction above remain outside Lean. The search and proof template were written for this experiment, not autonomously learned by AXIOM.
+
+## Second arithmetic check
+
+Run `python3 independent.py`. This implementation neither imports search.py nor uses the forward determinant recurrence. For any shift x among the four endpoints, eliminate from the highest index down. For n ≥ 8 each backward pivot is greater than 75 by induction since n(n+2) ≥ 80, x < 4 and the correction from the next pivot is between 0 and 1. Thus the inverse pivot entering row 7 is in [0,1/75], including 0 when N=8. Propagate these intervals using exact rational arithmetic. Each interval excludes zero and the four negative counts are 0,1,1,2.
+
+This checks the computation by another algorithm on the same host. Both arguments use the same spectral inertia theorem externally. Run `python3 verify.py /absolute/path/to/lean` from this directory in the checkout for the forward Lean certificate.
